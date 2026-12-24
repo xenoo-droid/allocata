@@ -1,0 +1,85 @@
+/** Bentuk data Allocata. Tiap rekaman berdiri sendiri supaya nanti bisa disinkronkan satu per satu. */
+
+export type JenisAkun = 'tunai' | 'bank' | 'ewallet' | 'darurat' | 'investasi' | 'utang';
+export type Arah = 'keluar' | 'masuk';
+export type JenisCatatan = Arah | 'transfer';
+
+export interface Rekaman {
+  id: string;
+  /** Waktu dibuat (ms). Menentukan urutan catatan di hari yang sama. */
+  dibuat: number;
+  diubah: number;
+}
+
+export interface Akun extends Rekaman {
+  nama: string;
+  jenis: JenisAkun;
+  emoji: string;
+  /** Saldo saat akun mulai dicatat. Untuk akun utang: besar utangnya, sebagai angka positif. */
+  saldoAwal: number;
+  tanggalAwal: string;
+  urutan: number;
+  arsip: boolean;
+}
+
+export interface Kategori extends Rekaman {
+  /** Penanda kategori bawaan, supaya kata kunci tetap cocok walau namanya diganti. */
+  kode?: string;
+  nama: string;
+  arah: Arah;
+  emoji: string;
+  warna: string;
+  urutan: number;
+  arsip: boolean;
+}
+
+/** Asal atau tujuan uang. */
+export type Ujung = { akun: string } | { kategori: string };
+
+export interface Transaksi extends Rekaman {
+  /** YYYY-MM-DD, tanggal setempat. */
+  tanggal: string;
+  /** Rupiah bulat, selalu lebih dari nol. */
+  jumlah: number;
+  dari: Ujung;
+  ke: Ujung;
+  catatan: string;
+}
+
+/** "Pada hari ini, saldo asli akun ini sekian." Selisihnya dihitung, tidak disimpan. */
+export interface Cocok extends Rekaman {
+  akunId: string;
+  tanggal: string;
+  /** Untuk akun utang: sisa utang, sebagai angka positif. */
+  saldo: number;
+}
+
+export interface Favorit extends Rekaman {
+  nama: string;
+  jumlah: number;
+  dari: Ujung;
+  ke: Ujung;
+  urutan: number;
+}
+
+export interface Data {
+  akun: Akun[];
+  kategori: Kategori[];
+  transaksi: Transaksi[];
+  cocok: Cocok[];
+  favorit: Favorit[];
+}
+
+export type Koleksi = keyof Data;
+export const KOLEKSI: Koleksi[] = ['akun', 'kategori', 'transaksi', 'cocok', 'favorit'];
+
+export const dataKosong = (): Data => ({ akun: [], kategori: [], transaksi: [], cocok: [], favorit: [] });
+
+export const idAkun = (u: Ujung): string | undefined => ('akun' in u ? u.akun : undefined);
+export const idKategori = (u: Ujung): string | undefined => ('kategori' in u ? u.kategori : undefined);
+
+export function jenisCatatan(t: { dari: Ujung; ke: Ujung }): JenisCatatan {
+  if (idKategori(t.ke)) return 'keluar';
+  if (idKategori(t.dari)) return 'masuk';
+  return 'transfer';
+}

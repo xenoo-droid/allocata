@@ -1,0 +1,198 @@
+import { CalendarPlus, Download, Plus, Upload } from 'lucide-preact';
+import { useRef, useState } from 'preact/hooks';
+import { JENIS_AKUN } from '../inti/bawaan';
+import type { Cadangan } from '../inti/cadangan';
+import { fileKalender, tautanKalender } from '../inti/pengingat';
+import { rp } from '../inti/rupiah';
+import { hariIni, keTanggal, labelTanggal } from '../inti/tanggal';
+import { type Arah, type Data, dataKosong } from '../inti/tipe';
+import { toko } from '../simpan/toko';
+import { bukaCadangan, unduh, unduhCadangan } from './berkas';
+import { kabarkan, kabarkanGagal } from './kabar';
+import { favoritUrut, namaUjung, useToko } from './kait';
+import { nav } from './nav';
+
+export function Atur() {
+  const { data } = useToko();
+  const urut = <T extends { urutan: number; arsip?: boolean }>(x: T[]) => [...x].sort((a, b) => Number(a.arsip ?? false) - Number(b.arsip ?? false) || a.urutan - b.urutan);
+  return (
+    <div class="atur">
+      <h1>Atur</h1>
+      <Bagian judul="Favorit" tambah={() => nav.buka({ jenis: 'favorit' })}>
+        {favoritUrut().map((f) => (
+          <Butir key={f.id} nama={f.nama} sub={`${rp(f.jumlah)} · ${namaUjung(f.dari)} ke ${namaUjung(f.ke)}`} buka={() => nav.buka({ jenis: 'favorit', id: f.id })} />
+        ))}
+        {data.favorit.length === 0 && <p class="petunjuk">Belum ada favorit.</p>}
+      </Bagian>
+      <Bagian judul="Akun" tambah={() => nav.buka({ jenis: 'akun-ubah' })}>
+        {urut(data.akun).map((a) => (
+          <Butir key={a.id} emoji={a.emoji} nama={a.nama} sub={a.arsip ? 'Diarsipkan' : JENIS_AKUN[a.jenis].label} buka={() => nav.buka({ jenis: 'akun-ubah', id: a.id })} />
+        ))}
+      </Bagian>
+      {(['keluar', 'masuk'] as Arah[]).map((arah) => (
+        <Bagian key={arah} judul={arah === 'keluar' ? 'Kategori pengeluaran' : 'Kategori pemasukan'} tambah={() => nav.buka({ jenis: 'kategori', arah })}>
+          <div class="keping-kategori">
+            {urut(data.kategori.filter((k) => k.arah === arah)).map((k) => (
+              <button key={k.id} type="button" class={k.arsip ? 'arsip' : ''} onClick={() => nav.buka({ jenis: 'kategori', id: k.id, arah })}>
+                <span aria-hidden="true">{k.emoji}</span> {k.nama}
+                {k.arsip && ' (arsip)'}
+              </button>
+            ))}
+          </div>
+        </Bagian>
+      ))}
+      <Pengingat />
+      <CadanganData />
+    </div>
+  );
+}
+
+function Bagian({ judul, tambah, children }: { judul: string; tambah?: () => void; children: preact.ComponentChildren }) {
+  return (
+    <section class="kartu">
+      <header class="kartu-kepala">
+        <h2>{judul}</h2>
+        {tambah && (
+          <button type="button" class="tautan" onClick={tambah} aria-label={`Tambah ${judul.toLowerCase()}`}>
+            <Plus size={15} /> Tambah
+          </button>
+        )}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+const Butir = ({ emoji, nama, sub, buka }: { emoji?: string; nama: string; sub: string; buka: () => void }) => (
+  <button type="button" class="baris" onClick={buka}>
+    {emoji && (
+      <span class="bulat" aria-hidden="true">
+        {emoji}
+      </span>
+    )}
+    <span class="baris-isi">
+      <strong>{nama}</strong>
+      <small>{sub}</small>
+    </span>
+  </button>
+);
+
+function Pengingat() {
+  const [jam, setJam] = useState('21:00');
+  const alamat = location.href.split(/[?#]/)[0];
+  const zona = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return (
+    <Bagian judul="Pengingat harian">
+      <p class="petunjuk">Pasang acara harian di kalender HP supaya tidak lupa mencatat.</p>
+      <div class="bidang sebaris">
+        <label for="jam">Jam</label>
+        <input id="jam" type="time" value={jam} onInput={(e) => e.currentTarget.value && setJam(e.currentTarget.value)} />
+      </div>
+      <div class="tombol-baris">
+        <a class="utama" href={tautanKalender(hariIni(), jam, alamat, zona)} target="_blank" rel="noreferrer">
+          <CalendarPlus size={17} /> Google Kalender
+        </a>
+        <button type="button" class="kedua" onClick={() => unduh('pengingat-allocata.ics', fileKalender(hariIni(), jam, alamat), 'text/calendar')}>
+          Kalender lain (.ics)
+        </button>
+      </div>
+    </Bagian>
+  );
+}
+
+const jumlahIsi = (d: Data) => `${d.akun.length} akun dan ${d.transaksi.length} catatan`;
+
+function CadanganData() {
+  const { data, tetap, cadanganTerakhir } = useToko();
+  const pilih = useRef<HTMLInputElement>(null);
+  const [calon, setCalon] = useState<Cadangan | null>(null);
+  const [salah, setSalah] = useState<string | null>(null);
+  const [hapus, setHapus] = useState(false);
+
+  const buka = async (f: File | undefined) => {
+    if (!f) return;
+    setSalah(null);
+    try {
+      setCalon(await bukaCadangan(f));
+    } catch (e) {
+      setCalon(null);
+      setSalah((e as Error).message);
+    }
+  };
+  const ganti = async (baru: Data, pesan: string) => {
+    const lama = toko.data;
+    try {
+      await toko.gantiSemua(baru);
+      kabarkan(pesan, () => toko.gantiSemua(lama));
+      setCalon(null);
+      setHapus(false);
+    } catch (e) {
+      kabarkanGagal(e);
+    }
+  };
+
+  return (
+    <Bagian judul="Data dan cadangan">
+      <p class="petunjuk">
+        {tetap ? 'Semua data tersimpan di perangkat ini saja, belum disinkronkan. Kalau data browser dihapus, catatanmu ikut hilang.' : 'Browser ini tidak mengizinkan penyimpanan. Data hilang saat halaman ditutup.'}{' '}
+        {cadanganTerakhir ? `Cadangan terakhir ${labelTanggal(keTanggal(new Date(cadanganTerakhir))).toLowerCase()}.` : 'Belum pernah dicadangkan.'}
+      </p>
+      <div class="tombol-baris">
+        <button type="button" class="utama" onClick={() => void unduhCadangan().catch(kabarkanGagal)}>
+          <Download size={17} /> Unduh cadangan
+        </button>
+        <button type="button" class="kedua" onClick={() => pilih.current!.click()}>
+          <Upload size={17} /> Pulihkan
+        </button>
+        <input
+          ref={pilih}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          onChange={(e) => {
+            void buka(e.currentTarget.files?.[0]);
+            e.currentTarget.value = '';
+          }}
+        />
+      </div>
+      {salah && (
+        <p class="salah" role="alert">
+          {salah}
+        </p>
+      )}
+      {calon && (
+        <div class="tanya">
+          <p>
+            Cadangan ini berisi {jumlahIsi(calon.data)}
+            {calon.dibuat ? `, dibuat ${labelTanggal(keTanggal(new Date(calon.dibuat))).toLowerCase()}` : ''}. Data di perangkat ini ({jumlahIsi(data)}) akan diganti.
+          </p>
+          <div class="tombol-baris">
+            <button type="button" class="utama" onClick={() => void ganti(calon.data, 'Cadangan dipulihkan.')}>
+              Ganti data
+            </button>
+            <button type="button" class="kedua" onClick={() => setCalon(null)}>
+              Batal
+            </button>
+          </div>
+        </div>
+      )}
+      {hapus ? (
+        <div class="tanya">
+          <p>Hapus {jumlahIsi(data)} dari perangkat ini? Unduh cadangan dulu kalau masih ragu.</p>
+          <div class="tombol-baris">
+            <button type="button" class="kedua bahaya" onClick={() => void ganti(dataKosong(), 'Semua data dihapus.')}>
+              Hapus semua
+            </button>
+            <button type="button" class="kedua" onClick={() => setHapus(false)}>
+              Batal
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" class="tautan bahaya" onClick={() => setHapus(true)}>
+          Hapus semua data
+        </button>
+      )}
+    </Bagian>
+  );
+}
