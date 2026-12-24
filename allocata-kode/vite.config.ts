@@ -24,7 +24,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false,
       includeAssets: ['ikon.svg'],
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      // Tanpa dua baris ini versi baru baru terpakai setelah semua jendela Allocata ditutup, karena pendaftarannya dibuat sendiri di main.tsx.
+      workbox: { skipWaiting: true, clientsClaim: true, globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
       manifest: {
         id: './',
         name: 'Allocata',

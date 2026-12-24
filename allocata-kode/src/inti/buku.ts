@@ -143,10 +143,11 @@ export function salahTransaksi(t: Pick<Transaksi, 'jumlah' | 'dari' | 'ke' | 'ta
   const [ad, ak, kd, kk] = [idAkun(t.dari), idAkun(t.ke), idKategori(t.dari), idKategori(t.ke)];
   const adaAkun = (id: string) => data.akun.some((a) => a.id === id);
   const kategori = (id: string) => data.kategori.find((k) => k.id === id);
-  if (!ad && !ak) return 'Pilih akunnya dulu.';
-  if ((ad && !adaAkun(ad)) || (ak && !adaAkun(ak))) return 'Pilih akunnya dulu.';
-  if (ad && ak && ad === ak) return 'Akun asal dan tujuan tidak boleh sama.';
-  if ((kd && kategori(kd)?.arah !== 'masuk') || (kk && kategori(kk)?.arah !== 'keluar')) return 'Pilih kategorinya dulu.';
+  // Isian yang belum dipilih berupa teks kosong, jadi harus dibandingkan dengan undefined, bukan sekadar "ada isinya".
+  if (ad === undefined && ak === undefined) return 'Pilih akunnya dulu.';
+  if ((ad !== undefined && !adaAkun(ad)) || (ak !== undefined && !adaAkun(ak))) return 'Pilih akunnya dulu.';
+  if (ad === ak) return 'Akun asal dan tujuan tidak boleh sama.';
+  if ((kd !== undefined && kategori(kd)?.arah !== 'masuk') || (kk !== undefined && kategori(kk)?.arah !== 'keluar')) return 'Pilih kategorinya dulu.';
   return null;
 }
 

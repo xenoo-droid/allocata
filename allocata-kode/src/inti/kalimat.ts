@@ -16,6 +16,8 @@ export interface Bacaan {
 
 const HARI = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
 const SATUAN_BARANG = /^\s*(?:x|kg|gr|gram|ons|liter|l|ml|gb|bungkus|porsi|gelas|botol|buah|biji|pcs|orang|lembar|hari|bulan|minggu|tahun|jam|kali)(?![a-z0-9])/i;
+const BULAN = ['jan(?:uari)?', 'feb(?:ruari)?', 'mar(?:et)?', 'apr(?:il)?', 'mei', 'juni?', 'juli?', 'agu(?:stus)?|agt', 'sep(?:t|tember)?', 'okt(?:ober)?', 'nov(?:ember)?', 'des(?:ember)?'];
+const POLA_BULAN = new RegExp(`\\b((?:tgl|tanggal) )?(\\d{1,2}) (?:${BULAN.map((b) => `(${b})`).join('|')})(?: (20\\d{2}))?\\b`, 'i');
 const kecil = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 const lolos = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -42,16 +44,26 @@ function bacaTanggal(s: Sisa, kini: string): string {
   if (h) return terakhir((d) => HARI[d.getDay()] === h[1].toLowerCase(), 1);
   if (s.ambil(/\b(?:semalam|(?:tadi|kemarin) malam|kemarin|kemaren|kmrn)\b/i)) return geser(kini, -1);
   if (s.ambil(/\b(?:hari ini|tadi(?: pagi| siang| sore)?|barusan)\b/i)) return kini;
+  const pakai = (tulisan: string, hari: number, bulan: number, th?: string): string | null => {
+    const tulis = (x: number) => `${x}-${String(bulan).padStart(2, '0')}-${String(hari).padStart(2, '0')}`;
+    let tahun = th ? Number(th) + (th.length === 2 ? 2000 : 0) : Number(kini.slice(0, 4));
+    if (!th && tulis(tahun) > kini) tahun--;
+    if (!tanggalSah(tulis(tahun))) return null;
+    s.ambil(new RegExp(lolos(tulisan)));
+    return tulis(tahun);
+  };
   const t = s.teks.match(/(?<![\d/.-])(\d{1,2})[/-](\d{1,2})(?:[/-](\d{4}|\d{2}))?(?![\d/.-])/);
-  if (t) {
-    const [hari, bulan] = [Number(t[1]), Number(t[2])];
-    const tulis = (th: number) => `${th}-${String(bulan).padStart(2, '0')}-${String(hari).padStart(2, '0')}`;
-    let tahun = t[3] ? Number(t[3]) + (t[3].length === 2 ? 2000 : 0) : Number(kini.slice(0, 4));
-    if (!t[3] && tulis(tahun) > kini) tahun--;
-    if (tanggalSah(tulis(tahun))) {
-      s.ambil(new RegExp(lolos(t[0])));
-      return tulis(tahun);
-    }
+  // "1/2 kg" itu setengah kilo, bukan 1 Februari.
+  if (t && !SATUAN_BARANG.test(s.teks.slice(t.index! + t[0].length))) {
+    const tgl = pakai(t[0], Number(t[1]), Number(t[2]), t[3]);
+    if (tgl) return tgl;
+  }
+  const n = s.teks.match(POLA_BULAN);
+  if (n) {
+    const bulan = n.slice(3, 15).findIndex(Boolean) + 1;
+    // "Iuran 17 agustus" biasanya nama acaranya, bukan tanggal bayarnya.
+    const tgl = !n[1] && n[2] === '17' && bulan === 8 ? null : pakai(n[0], Number(n[2]), bulan, n[15]);
+    if (tgl) return tgl;
   }
   const g = s.ambil(/\b(?:tgl|tanggal) (\d{1,2})\b/i);
   if (g && Number(g[1]) >= 1 && Number(g[1]) <= 31) return terakhir((d) => d.getDate() === Number(g[1]), 0);
@@ -122,7 +134,7 @@ export function tebakKategori(catatan: string, arah: Arah, data: Data): { id: st
 
 /** Akun yang terakhir dipakai untuk jenis catatan ini, supaya tidak perlu ditulis terus. */
 export function akunBiasa(data: Data, jenis: JenisCatatan, kecuali?: string): string | undefined {
-  const aktif = data.akun.filter((a) => !a.arsip && a.id !== kecuali).sort((a, b) => a.urutan - b.urutan);
+  const aktif = data.akun.filter((a) => !a.arsip && a.id !== kecuali && (jenis !== 'keluar' || a.jenis !== 'investasi')).sort((a, b) => a.urutan - b.urutan);
   const boleh = new Set(aktif.map((a) => a.id));
   let akhir: { dibuat: number; id: string } | undefined;
   for (const t of data.transaksi) {
@@ -159,8 +171,9 @@ export function bacaKalimat(teks: string, data: Data, kini: string): Bacaan | nu
   const urut = temu.map((a, i) => ({ a, di: s.teks.indexOf(`${TANDA}${i}${TANDA}`) })).sort((x, y) => x.di - y.di);
   const sebelum = (i: number) => s.teks.slice(0, urut[i].di).trimEnd();
   const jadiTujuan = (i: number) =>
-    /(?<![a-z])(?:ke|isi|isi saldo|top ?up|topup|setor|nabung|tabung|simpan)$/i.test(sebelum(i)) ||
+    /(?<![a-z])(?:ke|isi|(?:beli|isi|top ?up) saldo|top ?up|topup|setor|nabung|tabung|simpan)$/i.test(sebelum(i)) ||
     (urut[i].a.jenis === 'utang' && /(?<![a-z])(?:bayar|lunas|lunasi|lunasin|cicil|cicilan|nyicil)(?![a-z])/i.test(s.teks)) ||
+    (urut[i].a.jenis === 'investasi' && /(?<![a-z])beli(?![a-z])/i.test(s.teks)) ||
     (urut[i].a.jenis === 'tunai' && /(?<![a-z])tarik$/i.test(sebelum(i)));
   const jadiAsal = (i: number) => /(?<![a-z])(?:dari|dr|pakai|pake|pk|via|lewat)$/i.test(sebelum(i));
 
@@ -175,14 +188,18 @@ export function bacaKalimat(teks: string, data: Data, kini: string): Bacaan | nu
   } else {
     const x = urut[0]?.a;
     const cari = (id: string | undefined) => aktif.find((a) => a.id === id);
-    if (ada('nabung|tabung|sisihkan|simpan') && (!x || !['darurat', 'investasi'].includes(x.jenis))) {
+    const keX = !!x && /(?<![a-z])ke$/i.test(sebelum(0));
+    if (ada('nabung|tabung|sisihkan|simpan') && !keX && (!x || !['darurat', 'investasi'].includes(x.jenis))) {
       tujuan = pertama('darurat');
       asal = x ?? cari(akunBiasa(data, 'transfer', tujuan?.id));
     } else if (ada('tarik') && (x || pertama('bank'))) {
       tujuan = x?.jenis === 'tunai' ? x : pertama('tunai');
       asal = x && x !== tujuan ? x : pertama('bank');
+    } else if (x?.jenis === 'investasi' && ada('jual')) {
+      asal = x;
+      tujuan = cari(akunBiasa(data, 'masuk', x.id));
     } else if (x && (jadiTujuan(0) || ada('setor|nabung|tabung|simpan'))) {
-      const keAkun = /(?<![a-z])ke$/i.test(sebelum(0)) && !ada('pindah|pindahin|pindahkan|transfer|tf|trf|setor|geser');
+      const keAkun = keX && !ada('pindah|pindahin|pindahkan|transfer|tf|trf|setor|geser|nabung|tabung|sisihkan|simpan');
       if (!keAkun) {
         tujuan = x;
         asal = ada('setor') && x.jenis === 'bank' ? pertama('tunai') : cari(akunBiasa(data, 'transfer', x.id));
@@ -200,7 +217,7 @@ export function bacaKalimat(teks: string, data: Data, kini: string): Bacaan | nu
   };
 
   if (asal && tujuan) {
-    const catatan = bersih(/(?<![a-z])(?:pindah|pindahin|pindahkan|geser|transfer|tf|trf|top ?up|topup|isi|saldo|tarik|setor|nabung|tabung|simpan|sisihkan|bayar|lunasi|lunasin|cicil|cicilan|nyicil|ke|dari)(?![a-z])/gi);
+    const catatan = bersih(/(?<![a-z])(?:beli|pindah|pindahin|pindahkan|geser|transfer|tf|trf|top ?up|topup|isi|saldo|tarik|setor|nabung|tabung|simpan|sisihkan|bayar|lunasi|lunasin|cicil|cicilan|nyicil|ke|dari)(?![a-z])/gi);
     return { jenis: 'transfer', jumlah, tanggal, dari: { akun: asal.id }, ke: { akun: tujuan.id }, catatan, ditebak };
   }
 

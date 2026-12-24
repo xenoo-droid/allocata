@@ -174,12 +174,13 @@ export function LembarAkunUbah({ id, jenisAkun }: { id?: string; jenisAkun?: Jen
     if (lama && (await simpanRekaman({ koleksi: 'akun', simpan: { ...lama, arsip: !lama.arsip, diubah: waktuBaru() } }, lama.arsip ? `Akun ${lama.nama} dipakai lagi.` : `Akun ${lama.nama} diarsipkan.`))) nav.mundur();
   };
   const hapus = async () => {
-    if (lama && (await simpanRekaman({ koleksi: 'akun', hapus: lama.id }, `Akun ${lama.nama} dihapus.`))) nav.mundur();
+    if (lama && (await simpanRekaman({ koleksi: 'akun', hapus: lama.id }, `Akun ${lama.nama} dihapus.`))) nav.tutupLembar();
   };
 
   return (
     <Lembar
       judul={lama ? 'Ubah akun' : 'Akun baru'}
+      salah={salah}
       tutup={nav.mundur}
       kaki={
         <>
@@ -218,11 +219,6 @@ export function LembarAkunUbah({ id, jenisAkun }: { id?: string; jenisAkun?: Jen
         </div>
         {lama && akunTerpakai(lama.id) && !lama.arsip && (
           <p class="petunjuk">{masihIsi ? 'Akun bisa diarsipkan setelah saldonya nol. Pindahkan dulu lewat transfer.' : 'Akun yang diarsipkan hilang dari Beranda, tapi semua catatannya tetap ada.'}</p>
-        )}
-        {salah && (
-          <p class="salah" role="alert">
-            {salah}
-          </p>
         )}
       </form>
     </Lembar>

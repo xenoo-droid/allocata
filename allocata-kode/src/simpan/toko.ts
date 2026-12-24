@@ -1,4 +1,5 @@
 import { type Buku, susunBuku } from '../inti/buku';
+import { perbaiki } from '../inti/perbaikan';
 import { type Data, type Rekaman, dataKosong } from '../inti/tipe';
 import { type Gudang, type Operasi, gudangPerangkat, gudangSementara } from './gudang';
 
@@ -28,10 +29,16 @@ class Toko {
   #pendengar = new Set<() => void>();
   #saluran: BroadcastChannel | undefined;
 
-  async mulai() {
+  /** Mengembalikan jumlah catatan rusak dari versi lama yang dibetulkan. */
+  async mulai(): Promise<number> {
+    let dibetulkan = 0;
     try {
       this.#gudang = await gudangPerangkat();
-      await this.#muat();
+      const p = perbaiki(await this.#gudang.muat(), waktuBaru);
+      const ops: Operasi[] = [...p.transaksi.map((simpan): Operasi => ({ koleksi: 'transaksi', simpan })), ...p.favorit.map((simpan): Operasi => ({ koleksi: 'favorit', simpan }))];
+      if (ops.length) await this.#gudang.tulis(ops);
+      this.#pasang(p.data);
+      dibetulkan = p.transaksi.length;
     } catch (e) {
       console.warn('Penyimpanan perangkat tidak tersedia:', e);
       this.#gudang = gudangSementara();
@@ -46,6 +53,7 @@ class Toko {
       this.#saluran = new BroadcastChannel('allocata');
       this.#saluran.onmessage = () => void this.#muat();
     }
+    return dibetulkan;
   }
 
   langgan(f: () => void): () => void {

@@ -9,6 +9,7 @@ import { bukaCadangan } from './berkas';
 import { kabarkanGagal } from './kabar';
 import { InputRupiah } from './komponen';
 import { Logo } from './logo';
+import { nav } from './nav';
 
 interface Calon {
   kunci: number;
@@ -47,7 +48,7 @@ export function Mulai() {
     ];
     try {
       await toko.jalankan(ops);
-      scrollTo(0, 0);
+      nav.ke('beranda');
       void navigator.storage?.persist?.();
     } catch (e) {
       kabarkanGagal(e);
@@ -57,6 +58,7 @@ export function Mulai() {
     if (!f) return;
     try {
       await toko.gantiSemua((await bukaCadangan(f)).data);
+      nav.ke('beranda');
     } catch (e) {
       setSalah((e as Error).message);
     }
@@ -123,7 +125,16 @@ export function Mulai() {
       <button type="button" class="tautan" onClick={() => pilih.current!.click()}>
         Punya file cadangan? Pulihkan
       </button>
-      <input ref={pilih} type="file" accept=".json,application/json" hidden onChange={(e) => void pulihkan(e.currentTarget.files?.[0])} />
+      <input
+        ref={pilih}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={(e) => {
+          void pulihkan(e.currentTarget.files?.[0]);
+          e.currentTarget.value = '';
+        }}
+      />
     </main>
   );
 }

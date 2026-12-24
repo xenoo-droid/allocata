@@ -30,28 +30,41 @@ interface Keadaan {
   akun?: string;
 }
 
-const tumpuk: Keadaan[] = [{ layar: 'beranda' }];
+/** `n` adalah letak keadaan ini di riwayat browser. */
+const tumpuk: (Keadaan & { n: number })[] = [{ layar: 'beranda', n: 1 }];
 const { langgan, kabari } = buatPendengar();
 
 // Tombol kembali di HP menutup lembar dulu, baru pindah layar.
 let riwayat = true;
+const letak = (): number => (history.state as { n?: number } | null)?.n ?? 1;
 try {
-  history.replaceState({ n: 1 }, '');
+  // Setelah dimuat ulang, letaknya di riwayat masih yang tadi dan tidak boleh diulang dari 1.
+  tumpuk[0].n = letak();
+  history.replaceState({ n: letak() }, '');
 } catch {
   riwayat = false;
 }
-addEventListener('popstate', (e) => {
-  const n = (e.state as { n?: number } | null)?.n ?? 1;
-  if (n < tumpuk.length) {
-    tumpuk.length = Math.max(1, n);
-    kabari();
-  }
+addEventListener('popstate', () => {
+  const lama = tumpuk.length;
+  while (tumpuk.length > 1 && tumpuk.at(-1)!.n > letak()) tumpuk.pop();
+  tumpuk[0].n = Math.min(tumpuk[0].n, letak());
+  if (tumpuk.length < lama) kabari();
 });
 
 function dorong(k: Keadaan) {
-  tumpuk.push(k);
-  if (riwayat) history.pushState({ n: tumpuk.length }, '');
+  const n = letak() + 1;
+  tumpuk.push({ ...k, n });
+  if (riwayat) history.pushState({ n }, '');
   kabari();
+}
+
+function kembaliKe(i: number) {
+  if (i < 0 || i >= tumpuk.length - 1) return;
+  if (riwayat) history.go(tumpuk[i].n - letak());
+  else {
+    tumpuk.length = i + 1;
+    kabari();
+  }
 }
 
 export const nav = {
@@ -69,12 +82,11 @@ export const nav = {
     }
   },
   mundur() {
-    if (tumpuk.length === 1) return;
-    if (riwayat) history.back();
-    else {
-      tumpuk.pop();
-      kabari();
-    }
+    kembaliKe(tumpuk.length - 2);
+  },
+  /** Menutup semua lembar yang bertumpuk, kembali ke layarnya. */
+  tutupLembar() {
+    kembaliKe(tumpuk.findLastIndex((k) => !k.lembar));
   },
 };
 

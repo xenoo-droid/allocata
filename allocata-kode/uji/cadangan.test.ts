@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { kategoriBawaan } from '../src/inti/bawaan';
 import { bacaCadangan, buatCadangan } from '../src/inti/cadangan';
+import { selisihPeriksa, susunBuku } from '../src/inti/buku';
+import { perbaiki } from '../src/inti/perbaikan';
 import { fileKalender, tautanKalender } from '../src/inti/pengingat';
 import { type Data, dataKosong } from '../src/inti/tipe';
 
@@ -23,6 +25,25 @@ describe('cadangan', () => {
     const y = isi();
     y.transaksi[0].dari = { akun: 'hilang' };
     expect(() => bacaCadangan(buatCadangan(y, 1))).toThrow(/tidak ada di dalamnya/);
+  });
+  it('membetulkan catatan tanpa kategori dari versi 0.1.0, saldonya tetap', () => {
+    const d = isi();
+    d.transaksi = [
+      { ...d.transaksi[0], id: 'keluar', ke: { kategori: '' } },
+      { ...d.transaksi[0], id: 'masuk', dari: { kategori: '' }, ke: { akun: 'a' } },
+      { ...d.transaksi[0], id: 'transfer', ke: { akun: '' } },
+      { ...d.transaksi[0], id: 'benar' },
+    ];
+    const p = perbaiki(d, () => 99);
+    expect(p.transaksi.map((t) => [t.id, t.dari, t.ke, t.diubah])).toEqual([
+      ['keluar', { akun: 'a' }, { kategori: 'kat-lain-keluar' }, 99],
+      ['masuk', { kategori: 'kat-lain-masuk' }, { akun: 'a' }, 99],
+      ['transfer', { akun: 'a' }, { kategori: 'kat-lain-keluar' }, 99],
+    ]);
+    expect(susunBuku(p.data).saldo).toEqual(susunBuku(d).saldo);
+    expect(selisihPeriksa(p.data, susunBuku(p.data))).toBe(0);
+    expect(perbaiki(p.data, () => 100).transaksi).toEqual([]);
+    expect(bacaCadangan(buatCadangan(d, 1)).data.transaksi).toHaveLength(4);
   });
 });
 

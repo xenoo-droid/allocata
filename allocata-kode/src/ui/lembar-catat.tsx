@@ -67,8 +67,14 @@ function Form({ transaksi, favorit, sebagaiFavorit, awal }: { transaksi?: Transa
     setJenis(j);
     setSalah(null);
     if (j === 'masuk' && !ke) setKe(akunBiasa(data, 'masuk'));
-    if (j !== 'masuk' && !dari) setDari(akunBiasa(data, j));
+    // Akun yang tidak ditawarkan untuk jenis ini tidak boleh ikut tersimpan diam-diam.
+    const tidakBisa = j === 'keluar' && dari !== awal?.akunDari && akunDari(dari)?.jenis === 'investasi';
+    if (j !== 'masuk' && (!dari || tidakBisa)) setDari(akunBiasa(data, j));
     if (j === 'transfer' && ke === dari) setKe(undefined);
+  };
+  const gantiDari = (id: string) => {
+    setDari(id);
+    if (jenis === 'transfer' && id === ke) setKe(undefined);
   };
   const gantiCatatan = (c: string) => {
     setCatatan(c);
@@ -115,6 +121,7 @@ function Form({ transaksi, favorit, sebagaiFavorit, awal }: { transaksi?: Transa
   return (
     <Lembar
       judul={judul}
+      salah={salah}
       tutup={nav.mundur}
       kaki={
         <>
@@ -149,7 +156,7 @@ function Form({ transaksi, favorit, sebagaiFavorit, awal }: { transaksi?: Transa
           </div>
         </div>
         {jenis !== 'transfer' && bidangCatatan}
-        {jenis !== 'masuk' && <Pilihan nama="dari" label="Dari akun" opsi={opsiAkun(awal?.akunDari)} nilai={dari} ubah={setDari} />}
+        {jenis !== 'masuk' && <Pilihan nama="dari" label="Dari akun" opsi={opsiAkun(awal?.akunDari)} nilai={dari} ubah={gantiDari} />}
         {asalUtang && <p class="petunjuk">Tercatat penuh sebagai pengeluaran, dan utang {akunDari(dari)?.nama} bertambah.</p>}
         {jenis !== 'keluar' && <Pilihan nama="ke" label="Ke akun" opsi={opsiAkun(awal?.akunKe).filter((o) => jenis === 'masuk' || o.id !== dari)} nilai={ke} ubah={setKe} />}
         {jenis !== 'transfer' && (
@@ -187,11 +194,6 @@ function Form({ transaksi, favorit, sebagaiFavorit, awal }: { transaksi?: Transa
             <input type="checkbox" checked={jadiFavorit} onChange={(e) => setJadiFavorit(e.currentTarget.checked)} />
             <span>Simpan juga sebagai favorit{jumlah ? `, ${rp(jumlah)}` : ''}</span>
           </label>
-        )}
-        {salah && (
-          <p class="salah" role="alert">
-            {salah}
-          </p>
         )}
       </form>
     </Lembar>

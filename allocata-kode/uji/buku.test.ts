@@ -124,4 +124,13 @@ describe('buku', () => {
     expect(salahTransaksi({ ...dasar, dari: A('bank'), ke: K('saku') }, d)).toMatch(/kategori/);
     expect(salahTransaksi({ ...dasar, dari: A('hilang'), ke: K('makan') }, d)).toMatch(/akun/);
   });
+
+  it('menolak kategori atau akun yang belum dipilih', () => {
+    const d = buat(akun('bank', 'bank', 0));
+    const dasar = { tanggal: '2026-12-01', jumlah: 1000 };
+    expect(salahTransaksi({ ...dasar, dari: A('bank'), ke: K('') }, d)).toMatch(/kategori/);
+    expect(salahTransaksi({ ...dasar, dari: K(''), ke: A('bank') }, d)).toMatch(/kategori/);
+    expect(salahTransaksi({ ...dasar, dari: A('bank'), ke: A('') }, d)).toMatch(/akun/);
+    expect(salahTransaksi({ ...dasar, dari: A(''), ke: K('makan') }, d)).toMatch(/akun/);
+  });
 });

@@ -48,6 +48,17 @@ describe('satu kalimat', () => {
     ['setor dana darurat 240rb dari bca', ['transfer', 240000, 'bca', 'darurat', '', '']],
     ['nabung emas 100rb gopay', ['transfer', 100000, 'gopay', 'emas', '', '']],
     ['bayar paylater 500rb bca', ['transfer', 500000, 'bca', 'spl', '', '']],
+    ['ayam 1/2 kg 20rb', ['keluar', 20000, 'tunai', 'makan', 'Ayam 1/2 kg', '']],
+    ['makan 15rb tgl 5 nov', ['keluar', 15000, 'tunai', 'makan', 'Makan', '11-05']],
+    ['kos 600rb 5 november bca', ['keluar', 600000, 'bca', 'tinggal', 'Kos', '11-05']],
+    ['iuran 17 agustus 20rb', ['keluar', 20000, 'tunai', 'lain-keluar', 'Iuran 17 agustus', '']],
+    ['beli saldo gopay 50rb bca', ['transfer', 50000, 'bca', 'gopay', '', '']],
+    ['beli emas 500rb bca', ['transfer', 500000, 'bca', 'emas', '', '']],
+    ['beli emas 500rb', ['transfer', 500000, 'bca', 'emas', '', '']],
+    ['jual emas 700rb ke bca', ['transfer', 700000, 'emas', 'bca', 'Jual', '']],
+    ['jual emas 700rb', ['transfer', 700000, 'emas', 'bca', 'Jual', '']],
+    ['pindah saldo bca ke gopay 50rb', ['transfer', 50000, 'bca', 'gopay', '', '']],
+    ['simpan 50rb ke gopay', ['transfer', 50000, 'bca', 'gopay', '', '']],
     ['kopi', ['keluar', null, 'tunai', 'jajan', 'Kopi', '']],
   ];
   for (const [teks, hasil] of contoh) it(teks, () => expect(baca(teks)).toEqual(hasil));

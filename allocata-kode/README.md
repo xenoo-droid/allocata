@@ -13,6 +13,10 @@ npm test         uji otomatis
 npm run build    memperbarui folder ../allocata
 ```
 
+Untuk menayangkan hasil build ke https://capita-app-3e07d.web.app, klik dua kali `../tayang.bat`.
+
+Skrip di `package.json` sengaja memanggil `node` langsung. Folder induknya mengandung tanda `&`, dan pintasan npm di Windows rusak oleh tanda itu.
+
 ## Susunan
 
 | Folder | Isi |

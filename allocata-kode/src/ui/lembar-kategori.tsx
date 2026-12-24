@@ -45,6 +45,7 @@ export function LembarKategori({ id, arah }: { id?: string; arah: Arah }) {
   return (
     <Lembar
       judul={lama ? 'Ubah kategori' : arah === 'keluar' ? 'Kategori pengeluaran baru' : 'Kategori pemasukan baru'}
+      salah={salah}
       tutup={nav.mundur}
       kaki={
         <>
@@ -86,11 +87,6 @@ export function LembarKategori({ id, arah }: { id?: string; arah: Arah }) {
           ))}
         </div>
         {lama && <p class="petunjuk">Kategori yang diarsipkan tidak muncul di form, tapi catatan lamanya tetap memakai kategori ini.</p>}
-        {salah && (
-          <p class="salah" role="alert">
-            {salah}
-          </p>
-        )}
       </form>
     </Lembar>
   );

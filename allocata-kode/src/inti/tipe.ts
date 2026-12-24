@@ -79,7 +79,7 @@ export const idAkun = (u: Ujung): string | undefined => ('akun' in u ? u.akun : 
 export const idKategori = (u: Ujung): string | undefined => ('kategori' in u ? u.kategori : undefined);
 
 export function jenisCatatan(t: { dari: Ujung; ke: Ujung }): JenisCatatan {
-  if (idKategori(t.ke)) return 'keluar';
-  if (idKategori(t.dari)) return 'masuk';
+  if ('kategori' in t.ke) return 'keluar';
+  if ('kategori' in t.dari) return 'masuk';
   return 'transfer';
 }

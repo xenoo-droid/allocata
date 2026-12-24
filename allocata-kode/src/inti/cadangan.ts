@@ -1,3 +1,4 @@
+import { perbaiki } from './perbaikan';
 import { tanggalSah } from './tanggal';
 import { type Data, KOLEKSI, type Koleksi, type Rekaman, type Ujung, dataKosong } from './tipe';
 
@@ -34,7 +35,7 @@ export function bacaCadangan(isi: string): Cadangan {
   }
   if (x?.aplikasi !== 'allocata' || !x.data) throw new Error('File ini bukan cadangan Allocata.');
   if (x.versi !== 1) throw new Error('Cadangan ini dibuat oleh versi Allocata yang lebih baru.');
-  const data = dataKosong();
+  let data = dataKosong();
   for (const k of KOLEKSI) {
     const daftar = (x.data as Data)[k] as unknown;
     if (!Array.isArray(daftar)) throw new Error('Cadangan ini tidak lengkap.');
@@ -42,6 +43,7 @@ export function bacaCadangan(isi: string): Cadangan {
     if (rusak >= 0) throw new Error(`Cadangan ini rusak di bagian ${k}, nomor ${rusak + 1}.`);
     (data as unknown as Record<string, unknown>)[k] = daftar;
   }
+  data = perbaiki(data, Date.now).data;
   const id = { akun: new Set(data.akun.map((a) => a.id)), kategori: new Set(data.kategori.map((a) => a.id)) };
   const dikenal = (u: Ujung) => ('akun' in u ? id.akun.has(u.akun) : id.kategori.has(u.kategori));
   const yatim = [...data.transaksi, ...data.favorit].some((t) => !dikenal(t.dari) || !dikenal(t.ke)) || data.cocok.some((c) => !id.akun.has(c.akunId));

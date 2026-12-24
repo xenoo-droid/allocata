@@ -19,7 +19,8 @@ export function Nominal({ n, tanda = '' }: { n: number; tanda?: '+' | '−' | ''
   return <span class="nominal">{tanda + rp(n)}</span>;
 }
 
-export function Lembar({ judul, tutup, kaki, children }: { judul: string; tutup: () => void; kaki?: ComponentChildren; children: ComponentChildren }) {
+/** `salah` tampil tepat di atas tombolnya. Di dalam badan lembar, pesannya bisa tersembunyi di bawah gulungan. */
+export function Lembar({ judul, tutup, kaki, salah, children }: { judul: string; tutup: () => void; kaki?: ComponentChildren; salah?: string | null; children: ComponentChildren }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -47,6 +48,11 @@ export function Lembar({ judul, tutup, kaki, children }: { judul: string; tutup:
           </button>
         </header>
         <div class="lembar-badan">{children}</div>
+        {salah && (
+          <p class="salah" role="alert">
+            {salah}
+          </p>
+        )}
         {kaki && <footer class="lembar-kaki">{kaki}</footer>}
       </div>
       <TempatKabar />
