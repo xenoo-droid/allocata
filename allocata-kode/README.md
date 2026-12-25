@@ -2,7 +2,7 @@
 
 Buku keuangan pribadi untuk HP dan laptop. Yang dicatat hanya uang keluar, uang masuk, dan transfer.
 
-Folder ini berisi kodenya. Aplikasi siap pakai ada di folder `../allocata`.
+Folder ini berisi kodenya. Aplikasi siap pakai ada di folder `../allocata`, dan bingkai Android-nya di `../allocata-android`.
 
 ## Perintah
 
@@ -13,7 +13,7 @@ npm test         uji otomatis
 npm run build    memperbarui folder ../allocata
 ```
 
-Untuk menayangkan hasil build ke https://capita-app-3e07d.web.app, klik dua kali `../tayang.bat`.
+Alamatnya https://xenoo-droid.github.io/allocata/, lewat GitHub Pages. Setiap push ke `main` langsung menayangkan isi `../allocata`, dan aplikasi Android ikut terbarui karena memuat alamat yang sama.
 
 Skrip di `package.json` sengaja memanggil `node` langsung. Folder induknya mengandung tanda `&`, dan pintasan npm di Windows rusak oleh tanda itu.
 
@@ -22,9 +22,20 @@ Skrip di `package.json` sengaja memanggil `node` langsung. Folder induknya menga
 | Folder | Isi |
 | --- | --- |
 | `src/inti` | Hitungan saldo, pembaca kalimat, tanggal, dan cadangan. Tidak menyentuh layar, jadi mudah diuji |
-| `src/simpan` | Penyimpanan di perangkat. Untuk tahap 2, `gudang.ts` diganti dengan Firestore |
+| `src/simpan` | Penyimpanan di perangkat (IndexedDB), termasuk antrean perubahan yang belum terkirim |
+| `src/sinkron` | Sinkron antar perangkat: kode, enkripsi, dan server |
 | `src/ui` | Layar dan form |
-| `uji` | Uji otomatis untuk `src/inti` |
+| `uji` | Uji otomatis untuk `src/inti` dan enkripsi sinkron |
+
+## Sinkron
+
+Tidak ada akun dan login. Semua perangkat yang memegang kode sinkron yang sama memakai buku yang sama.
+
+- Kodenya 130 bit acak. Alamat buku di server dan kunci enkripsinya diturunkan dari kode itu, jadi server hanya menyimpan data teracak dan tidak tahu kodenya.
+- Kalau kodenya hilang dan tidak ada perangkat yang masih tersambung, data di server tidak bisa dibuka lagi.
+- Data di perangkat tetap yang utama. Tanpa internet semuanya jalan, lalu perubahannya dikirim saat tersambung.
+- Kalau satu catatan diubah di dua perangkat, yang diubah terakhir yang dipakai.
+- Servernya Firebase Realtime Database di proyek `capita-app-3e07d`. Jangan hapus proyek itu. Aturannya ada di `../aturan-database.json` dan ditempel manual di Firebase Console.
 
 ## Aturan yang tidak boleh dilanggar
 
@@ -33,3 +44,5 @@ Skrip di `package.json` sengaja memanggil `node` langsung. Folder induknya menga
 - Mencocokkan saldo menyimpan saldo aslinya. Selisihnya dihitung, jadi berkurang sendiri kalau ada catatan susulan.
 - Tanggal memakai waktu setempat. `toISOString()` memberi tanggal kemarin sebelum pukul 07.00 WIB.
 - Akun dan kategori yang sudah dipakai diarsipkan, tidak dihapus.
+- Rekaman yang bisa dibuat dua perangkat sekaligus (jatah budget, pembayaran tagihan, setoran) memakai id yang diturunkan dari isinya, supaya tidak tercatat dua kali.
+- Field baru di rekaman harus boleh kosong, karena perangkat lain mungkin masih memakai versi lama.

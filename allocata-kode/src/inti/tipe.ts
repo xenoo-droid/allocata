@@ -1,4 +1,4 @@
-/** Bentuk data Allocata. Tiap rekaman berdiri sendiri supaya nanti bisa disinkronkan satu per satu. */
+/** Bentuk data Allocata. Tiap rekaman berdiri sendiri supaya bisa disinkronkan satu per satu. */
 
 export type JenisAkun = 'tunai' | 'bank' | 'ewallet' | 'darurat' | 'investasi' | 'utang';
 export type Arah = 'keluar' | 'masuk';
@@ -62,18 +62,69 @@ export interface Favorit extends Rekaman {
   urutan: number;
 }
 
+/** Jatah belanja satu kategori. Berlaku sejak periode yang memuat `mulai`, sampai ada jatah yang lebih baru. */
+export interface Anggaran extends Rekaman {
+  kategoriId: string;
+  mulai: string;
+  /** Nol berarti kategori ini tidak diberi jatah lagi. */
+  jumlah: number;
+  /** Hanya untuk periode yang memuat `mulai` itu saja. */
+  khusus?: boolean;
+}
+
+export type Ulang = { jenis: 'bulan'; tanggal: number } | { jenis: 'hari'; panjang: number };
+
+/** Cara membagi waktu sejak `mulai`. Periode sebelum itu tetap memakai pola lamanya. */
+export interface Periode extends Rekaman {
+  mulai: string;
+  pola: Ulang;
+}
+
+/** Tagihan rutin dan cicilan. Muncul sebagai draf saat jatuh tempo, baru jadi catatan setelah dikonfirmasi. */
+export interface Tagihan extends Rekaman {
+  nama: string;
+  /** Untuk cicilan: pokoknya saja. */
+  jumlah: number;
+  /** Bunga dan biaya tiap pembayaran, dicatat terpisah sebagai pengeluaran. */
+  bunga: number;
+  dari: Ujung;
+  ke: Ujung;
+  ulang: Ulang;
+  /** Jatuh tempo yang belum dibayar. */
+  berikutnya: string;
+  /** Berapa kali lagi harus dibayar. null berarti terus-menerus. */
+  sisaKali: number | null;
+  /** Pembayaran terakhir cicilan bisa beda sedikit karena pembulatan. */
+  terakhir?: { jumlah: number; bunga: number };
+  arsip: boolean;
+}
+
+/** Tanda bahwa sisa budget satu periode sudah disetor atau dilewati. */
+export interface Tutup extends Rekaman {
+  mulai: string;
+  akhir: string;
+  setor: number;
+  /** Total saat ditutup, untuk menandai laporan yang berubah sesudahnya. */
+  keluar: number;
+  masuk: number;
+}
+
 export interface Data {
   akun: Akun[];
   kategori: Kategori[];
   transaksi: Transaksi[];
   cocok: Cocok[];
   favorit: Favorit[];
+  anggaran: Anggaran[];
+  periode: Periode[];
+  tagihan: Tagihan[];
+  tutup: Tutup[];
 }
 
 export type Koleksi = keyof Data;
-export const KOLEKSI: Koleksi[] = ['akun', 'kategori', 'transaksi', 'cocok', 'favorit'];
+export const KOLEKSI: Koleksi[] = ['akun', 'kategori', 'transaksi', 'cocok', 'favorit', 'anggaran', 'periode', 'tagihan', 'tutup'];
 
-export const dataKosong = (): Data => ({ akun: [], kategori: [], transaksi: [], cocok: [], favorit: [] });
+export const dataKosong = (): Data => ({ akun: [], kategori: [], transaksi: [], cocok: [], favorit: [], anggaran: [], periode: [], tagihan: [], tutup: [] });
 
 export const idAkun = (u: Ujung): string | undefined => ('akun' in u ? u.akun : undefined);
 export const idKategori = (u: Ujung): string | undefined => ('kategori' in u ? u.kategori : undefined);

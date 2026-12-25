@@ -3,14 +3,16 @@ import { useRef } from 'preact/hooks';
 import { kekayaan } from '../inti/buku';
 import { JENIS_AKUN } from '../inti/bawaan';
 import { angka } from '../inti/rupiah';
-import { geser, labelTanggal } from '../inti/tanggal';
+import { geser, tanggalKalimat } from '../inti/tanggal';
 import { type Akun, type Favorit as TipeFavorit, idKategori } from '../inti/tipe';
 import { catat } from './aksi';
+import { Draf } from './draf';
 import { BarisCatatan } from './baris';
 import { akunAktif, favoritAktif, infoKategori, useHariIni, useToko } from './kait';
 import { KalimatCepat } from './kalimat-cepat';
 import { Kosong, Nominal } from './komponen';
 import { nav } from './nav';
+import { IngatCadangan, Ringkasan } from './ringkasan';
 
 export function Beranda() {
   const { data, buku } = useToko();
@@ -36,8 +38,11 @@ export function Beranda() {
         )}
       </section>
       <DaftarAkun />
+      <Draf />
       <KalimatCepat />
       <Favorit />
+      <IngatCadangan />
+      <Ringkasan />
       <section class="kartu terbaru">
         <header class="kartu-kepala">
           <h2>Terbaru</h2>
@@ -47,7 +52,7 @@ export function Beranda() {
             </button>
           )}
         </header>
-        {bolong && <p class="ingat">Catatan terakhirmu {labelTanggal(akhir, kini).toLowerCase()}. Ada yang terlewat?</p>}
+        {bolong && <p class="ingat">Catatan terakhirmu {tanggalKalimat(akhir, kini)}. Ada yang terlewat?</p>}
         {terbaru.length ? terbaru.map((b) => <BarisCatatan key={b.id} b={b} />) : <Kosong emoji="📖">Belum ada catatan. Coba tulis satu kalimat di atas.</Kosong>}
       </section>
     </div>

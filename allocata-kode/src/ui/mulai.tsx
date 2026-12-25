@@ -123,9 +123,14 @@ export function Mulai() {
           Mulai mencatat
         </button>
       </form>
-      <button type="button" class="tautan" onClick={() => pilih.current!.click()}>
-        Punya file cadangan? Pulihkan
-      </button>
+      <p class="jalan-lain">
+        <button type="button" class="tautan" onClick={() => nav.buka({ jenis: 'sinkron' })}>
+          Sudah ada di perangkat lain? Masukkan kode sinkron
+        </button>
+        <button type="button" class="tautan" onClick={() => pilih.current!.click()}>
+          Punya file cadangan? Pulihkan
+        </button>
+      </p>
       <input
         ref={pilih}
         type="file"

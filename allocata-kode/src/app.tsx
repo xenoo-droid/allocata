@@ -1,28 +1,33 @@
-import { BookOpen, Eye, EyeOff, House, Plus, Settings } from 'lucide-preact';
+import { BookOpen, ChartPie, Eye, EyeOff, House, Plus, Settings, Target } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { Atur } from './ui/atur';
 import { Beranda } from './ui/beranda';
+import { Budget } from './ui/budget';
 import { Catatan } from './ui/catatan';
 import { TempatKabar } from './ui/kabar';
 import { useToko } from './ui/kait';
 import { Tersembunyi } from './ui/komponen';
 import { LembarAkun, LembarAkunUbah, LembarCocok, LembarCocokkan } from './ui/lembar-akun';
+import { Laporan } from './ui/laporan';
+import { LembarJatah, LembarPeriode, LembarSetoran } from './ui/lembar-budget';
 import { LembarCatat, LembarFavorit } from './ui/lembar-catat';
 import { LembarKategori } from './ui/lembar-kategori';
+import { LembarSinkron } from './ui/lembar-sinkron';
+import { LembarBayar, LembarCicilan, LembarTagihan } from './ui/lembar-tagihan';
 import { Logo } from './ui/logo';
 import { Mulai } from './ui/mulai';
 import { type Lembar, nav, useNav } from './ui/nav';
 
 export function App() {
-  const { siap, tetap, data } = useToko();
-  const { layar, lembar, akun } = useNav();
+  const { siap, terhalang, tetap, data } = useToko();
+  const { layar, lembar, akun, kategori } = useNav();
   const [sembunyi, setSembunyi] = useState(true);
-  if (!siap) return null;
+  if (!siap) return terhalang ? <p class="terhalang">Allocata baru saja diperbarui, tapi masih terbuka di tab lain. Tutup tab itu, nanti halaman ini lanjut sendiri.</p> : null;
   if (!data.akun.length) {
     return (
       <>
         <Mulai />
-        <TempatKabar />
+        {lembar?.jenis === 'sinkron' ? <LembarSinkron kode={lembar.kode} /> : <TempatKabar />}
       </>
     );
   }
@@ -32,6 +37,20 @@ export function App() {
       <span>{nama}</span>
     </button>
   );
+  const isi = () => {
+    switch (layar) {
+      case 'beranda':
+        return <Beranda />;
+      case 'catatan':
+        return <Catatan key={`${akun}/${kategori}`} akunAwal={akun} kategoriAwal={kategori} />;
+      case 'budget':
+        return <Budget />;
+      case 'laporan':
+        return <Laporan />;
+      case 'atur':
+        return <Atur />;
+    }
+  };
   return (
     <Tersembunyi.Provider value={sembunyi}>
       <div class="kerangka">
@@ -51,6 +70,8 @@ export function App() {
             <span>Catat</span>
           </button>
           <Tab ke="catatan" nama="Catatan" ikon={BookOpen} />
+          <Tab ke="budget" nama="Budget" ikon={Target} />
+          <Tab ke="laporan" nama="Laporan" ikon={ChartPie} />
           <span class="hanya-lebar">
             <Tab ke="atur" nama="Atur" ikon={Settings} />
           </span>
@@ -61,7 +82,7 @@ export function App() {
               Browser ini tidak mengizinkan penyimpanan. Data hilang saat halaman ditutup.
             </p>
           )}
-          {layar === 'beranda' ? <Beranda /> : layar === 'catatan' ? <Catatan key={akun ?? ''} akunAwal={akun} /> : <Atur />}
+          {isi()}
         </main>
       </div>
       {lembar ? <TempatLembar key={JSON.stringify(lembar)} l={lembar} /> : <TempatKabar />}
@@ -85,5 +106,19 @@ function TempatLembar({ l }: { l: Lembar }) {
       return <LembarCocok id={l.id} />;
     case 'kategori':
       return <LembarKategori id={l.id} arah={l.arah} />;
+    case 'jatah':
+      return <LembarJatah kategori={l.kategori} />;
+    case 'periode':
+      return <LembarPeriode />;
+    case 'setoran':
+      return <LembarSetoran mulai={l.mulai} />;
+    case 'tagihan':
+      return <LembarTagihan id={l.id} />;
+    case 'cicilan':
+      return <LembarCicilan />;
+    case 'bayar':
+      return <LembarBayar id={l.id} />;
+    case 'sinkron':
+      return <LembarSinkron kode={l.kode} />;
   }
 }

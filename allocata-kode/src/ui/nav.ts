@@ -2,7 +2,7 @@ import type { Arah, JenisAkun, JenisCatatan } from '../inti/tipe';
 import { hapusKabar } from './kabar';
 import { buatPendengar, useLangganan } from './langganan';
 
-export type Layar = 'beranda' | 'catatan' | 'atur';
+export type Layar = 'beranda' | 'catatan' | 'budget' | 'laporan' | 'atur';
 
 export interface Isian {
   jenis: JenisCatatan;
@@ -21,13 +21,21 @@ export type Lembar =
   | { jenis: 'akun-ubah'; id?: string; jenisAkun?: JenisAkun }
   | { jenis: 'cocokkan'; akunId: string }
   | { jenis: 'cocok'; id: string }
-  | { jenis: 'kategori'; id?: string; arah: Arah };
+  | { jenis: 'kategori'; id?: string; arah: Arah }
+  | { jenis: 'jatah'; kategori?: string }
+  | { jenis: 'periode' }
+  | { jenis: 'setoran'; mulai: string }
+  | { jenis: 'tagihan'; id?: string }
+  | { jenis: 'cicilan' }
+  | { jenis: 'bayar'; id: string }
+  | { jenis: 'sinkron'; kode?: string };
 
 interface Keadaan {
   layar: Layar;
   lembar?: Lembar;
-  /** Layar Catatan langsung disaring untuk akun ini. */
+  /** Layar Catatan langsung disaring untuk akun atau kategori ini. */
   akun?: string;
+  kategori?: string;
 }
 
 /** `n` adalah letak keadaan ini di riwayat browser. Kosong selama belum dimasukkan ke sana. */
@@ -109,11 +117,11 @@ export const nav = {
     hapusKabar();
     dorong({ ...tumpuk.at(-1)!, lembar });
   },
-  ke(layar: Layar, akun?: string) {
+  ke(layar: Layar, saring: { akun?: string; kategori?: string } = {}) {
     const kini = tumpuk.at(-1)!;
-    if (kini.layar === layar && !kini.lembar && kini.akun === akun) scrollTo({ top: 0, behavior: 'smooth' });
+    if (kini.layar === layar && !kini.lembar && kini.akun === saring.akun && kini.kategori === saring.kategori) scrollTo({ top: 0, behavior: 'smooth' });
     else {
-      dorong({ layar, akun });
+      dorong({ layar, ...saring });
       scrollTo(0, 0);
     }
   },

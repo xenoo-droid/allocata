@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { kategoriBawaan } from '../src/inti/bawaan';
-import { bacaCadangan, buatCadangan } from '../src/inti/cadangan';
+import { bacaCadangan, buatCadangan, hariTanpaCadangan } from '../src/inti/cadangan';
 import { selisihPeriksa, susunBuku } from '../src/inti/buku';
 import { perbaiki } from '../src/inti/perbaikan';
 import { fileKalender, tautanKalender } from '../src/inti/pengingat';
@@ -14,7 +14,22 @@ const isi = (): Data => ({
 });
 
 describe('cadangan', () => {
-  it('kembali utuh', () => expect(bacaCadangan(buatCadangan(isi(), 9))).toEqual({ aplikasi: 'allocata', versi: 1, dibuat: 9, data: isi() }));
+  it('kembali utuh', () => expect(bacaCadangan(buatCadangan(isi(), 9))).toEqual({ aplikasi: 'allocata', versi: 2, dibuat: 9, data: isi() }));
+  it('cadangan versi 1 tetap bisa dipulihkan', () => {
+    const { akun, kategori, transaksi, cocok, favorit } = isi();
+    expect(bacaCadangan(JSON.stringify({ aplikasi: 'allocata', versi: 1, dibuat: 9, data: { akun, kategori, transaksi, cocok, favorit } })).data).toEqual(isi());
+    expect(() => bacaCadangan(JSON.stringify({ aplikasi: 'allocata', versi: 3, dibuat: 9, data: isi() }))).toThrow(/lebih baru/);
+    expect(() => bacaCadangan(JSON.stringify({ aplikasi: 'allocata', versi: 2, dibuat: 9, data: { akun, kategori, transaksi, cocok, favorit } }))).toThrow(/tidak lengkap/);
+  });
+  it('mengingatkan setelah seminggu, kecuali tidak ada yang berubah', () => {
+    const hari = 86_400_000;
+    expect(hariTanpaCadangan(isi(), undefined, 6 * hari)).toBe(5);
+    expect(hariTanpaCadangan(isi(), 1 * hari, 9 * hari)).toBe(0);
+    const d = isi();
+    d.transaksi[0].diubah = 2 * hari;
+    expect(hariTanpaCadangan(d, 1 * hari, 9 * hari)).toBe(8);
+    expect(hariTanpaCadangan(dataKosong(), undefined, 9 * hari)).toBe(0);
+  });
   it('menolak file lain dan file rusak', () => {
     expect(() => bacaCadangan('halo')).toThrow(/bukan cadangan/);
     expect(() => bacaCadangan('{"profiles":[]}')).toThrow(/bukan cadangan/);

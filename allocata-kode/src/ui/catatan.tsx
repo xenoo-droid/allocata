@@ -10,13 +10,13 @@ import { Kosong, Nominal, Pilihan } from './komponen';
 
 const SEKALI = 150;
 
-export function Catatan({ akunAwal }: { akunAwal?: string }) {
+export function Catatan({ akunAwal, kategoriAwal }: { akunAwal?: string; kategoriAwal?: string }) {
   const { data, buku } = useToko();
   const kini = useHariIni();
   const [cari, setCari] = useState('');
   const [jenis, setJenis] = useState<JenisCatatan | 'semua'>('semua');
   const [akun, setAkun] = useState(akunAwal ?? '');
-  const [kategori, setKategori] = useState('');
+  const [kategori, setKategori] = useState(kategoriAwal ?? '');
   const [batas, setBatas] = useState(SEKALI);
 
   const hasil = useMemo(() => {

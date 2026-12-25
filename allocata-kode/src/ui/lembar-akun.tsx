@@ -2,7 +2,7 @@ import { Archive, ArchiveRestore, Pencil, Scale, Trash2 } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { JENIS_AKUN, URUTAN_JENIS } from '../inti/bawaan';
 import { rp } from '../inti/rupiah';
-import { hariIni, labelTanggal } from '../inti/tanggal';
+import { hariIni, labelTanggal, tanggalKalimat } from '../inti/tanggal';
 import { type Akun, type JenisAkun, idAkun } from '../inti/tipe';
 import { rekamanBaru, waktuBaru } from '../simpan/toko';
 import { akunTerpakai, cocokkanSaldo, simpanRekaman } from './aksi';
@@ -37,7 +37,7 @@ export function LembarAkun({ id }: { id: string }) {
       </div>
       {baris.length ? baris.slice(0, 15).map((b) => <BarisCatatan key={b.id} b={b} akun={id} />) : <Kosong emoji="📖">Belum ada catatan di akun ini.</Kosong>}
       {baris.length > 15 && (
-        <button type="button" class="kedua penuh" onClick={() => nav.ke('catatan', id)}>
+        <button type="button" class="kedua penuh" onClick={() => nav.ke('catatan', { akun: id })}>
           Lihat semua {baris.length} catatan
         </button>
       )}
@@ -213,7 +213,7 @@ export function LembarAkunUbah({ id, jenisAkun }: { id?: string; jenisAkun?: Jen
           <input id="nama-akun" type="text" maxLength={40} autoComplete="off" autofocus={!lama} placeholder={info.contoh} value={nama} onInput={(e) => setNama(e.currentTarget.value)} />
         </div>
         <div class="bidang">
-          <label for="saldo-awal">{lama ? `Saldo awal, ${labelTanggal(lama.tanggalAwal).toLowerCase()}` : info.saldoAwal}</label>
+          <label for="saldo-awal">{lama ? `Saldo awal, ${tanggalKalimat(lama.tanggalAwal)}` : info.saldoAwal}</label>
           <InputRupiah id="saldo-awal" nilai={saldo} ubah={setSaldo} />
           {lama && <small>Untuk membetulkan saldo sekarang, pakai Cocokkan saldo.</small>}
         </div>

@@ -1,15 +1,18 @@
 import { CalendarPlus, Download, Plus, Upload } from 'lucide-preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { JENIS_AKUN } from '../inti/bawaan';
 import type { Cadangan } from '../inti/cadangan';
 import { fileKalender, tautanKalender } from '../inti/pengingat';
 import { rp } from '../inti/rupiah';
-import { hariIni, keTanggal, labelTanggal } from '../inti/tanggal';
+import { hariIni, keTanggal, tanggalKalimat } from '../inti/tanggal';
 import { type Arah, type Data, dataKosong } from '../inti/tipe';
+import { sinkron } from '../sinkron/sinkron';
 import { toko } from '../simpan/toko';
 import { bukaCadangan, unduh, unduhCadangan } from './berkas';
+import { hp, iniAndroid } from './hp';
 import { kabarkan, kabarkanGagal } from './kabar';
 import { favoritUrut, namaUjung, useToko } from './kait';
+import { IsiSinkron } from './lembar-sinkron';
 import { nav } from './nav';
 
 export function Atur() {
@@ -18,6 +21,9 @@ export function Atur() {
   return (
     <div class="atur">
       <h1>Atur</h1>
+      <Bagian judul="Sinkron antar perangkat">
+        <IsiSinkron />
+      </Bagian>
       <Bagian judul="Favorit" tambah={() => nav.buka({ jenis: 'favorit' })}>
         {favoritUrut().map((f) => (
           <Butir key={f.id} nama={f.nama} sub={`${rp(f.jumlah)} · ${namaUjung(f.dari)} ke ${namaUjung(f.ke)}`} buka={() => nav.buka({ jenis: 'favorit', id: f.id })} />
@@ -41,7 +47,7 @@ export function Atur() {
           </div>
         </Bagian>
       ))}
-      <Pengingat />
+      {hp ? <PengingatHP /> : <Pengingat />}
       <CadanganData />
     </div>
   );
@@ -92,10 +98,46 @@ function Pengingat() {
         <a class="utama" href={tautanKalender(hariIni(), jam, alamat, zona)} target="_blank" rel="noreferrer">
           <CalendarPlus size={17} /> Google Kalender
         </a>
-        <button type="button" class="kedua" onClick={() => unduh('pengingat-allocata.ics', fileKalender(hariIni(), jam, alamat), 'text/calendar')}>
+        <button type="button" class="kedua" onClick={() => void unduh('pengingat-allocata.ics', fileKalender(hariIni(), jam, alamat), 'text/calendar')}>
           Kalender lain (.ics)
         </button>
       </div>
+      {iniAndroid && (
+        <p class="petunjuk">
+          Mau notifikasi yang hanya berbunyi kalau hari itu belum ada catatan? <a href="../allocata.apk">Pasang aplikasi Android-nya</a>. Isinya mulai dari kosong, jadi sambungkan dengan kode sinkron dari sini.
+        </p>
+      )}
+    </Bagian>
+  );
+}
+
+/** Di aplikasi Android, notifikasinya dijadwalkan di HP sendiri. */
+function PengingatHP() {
+  const [isi, setIsi] = useState(() => JSON.parse(hp!.pengingat()) as { aktif: boolean; jam: string; izin: boolean });
+  const atur = (baru: Partial<typeof isi>) => {
+    const x = { ...isi, ...baru };
+    hp!.aturPengingat(x.aktif, x.jam);
+    setIsi(x);
+  };
+  // Izinnya bisa berubah lewat pertanyaan dari Android atau setelan HP, dan setelah itu halaman ini kembali mendapat fokus.
+  useEffect(() => {
+    const baca = () => setIsi(JSON.parse(hp!.pengingat()));
+    addEventListener('focus', baca);
+    return () => removeEventListener('focus', baca);
+  }, []);
+  return (
+    <Bagian judul="Pengingat malam">
+      <label class="centang">
+        <input type="checkbox" checked={isi.aktif} onChange={(e) => atur({ aktif: e.currentTarget.checked })} />
+        <span>Ingatkan kalau hari itu belum ada catatan</span>
+      </label>
+      {isi.aktif && (
+        <div class="bidang sebaris">
+          <label for="jam-hp">Jam</label>
+          <input id="jam-hp" type="time" value={isi.jam} onChange={(e) => e.currentTarget.value && atur({ jam: e.currentTarget.value })} />
+        </div>
+      )}
+      {isi.aktif && !isi.izin && <p class="salah">Notifikasi Allocata dimatikan di setelan HP. Nyalakan dulu supaya pengingatnya muncul.</p>}
     </Bagian>
   );
 }
@@ -103,7 +145,7 @@ function Pengingat() {
 const jumlahIsi = (d: Data) => `${d.akun.length} akun dan ${d.transaksi.length} catatan`;
 
 function CadanganData() {
-  const { data, tetap, cadanganTerakhir } = useToko();
+  const { data, tetap, cadanganTerakhir, sinkron: tersinkron } = useToko();
   const pilih = useRef<HTMLInputElement>(null);
   const [calon, setCalon] = useState<Cadangan | null>(null);
   const [salah, setSalah] = useState<string | null>(null);
@@ -119,9 +161,11 @@ function CadanganData() {
       setSalah((e as Error).message);
     }
   };
-  const ganti = async (baru: Data, pesan: string) => {
+  const ganti = async (baru: Data, pesan: string, putus = false) => {
     const lama = toko.data;
     try {
+      // Menghapus di sini tidak boleh ikut menghapus buku di perangkat lain.
+      if (putus) await sinkron.putus();
       await toko.gantiSemua(baru);
       kabarkan(pesan, () => toko.gantiSemua(lama));
       setCalon(null);
@@ -134,8 +178,8 @@ function CadanganData() {
   return (
     <Bagian judul="Data dan cadangan">
       <p class="petunjuk">
-        {tetap ? 'Semua data tersimpan di perangkat ini saja, belum disinkronkan. Kalau data browser dihapus, catatanmu ikut hilang.' : 'Browser ini tidak mengizinkan penyimpanan. Data hilang saat halaman ditutup.'}{' '}
-        {cadanganTerakhir ? `Cadangan terakhir ${labelTanggal(keTanggal(new Date(cadanganTerakhir))).toLowerCase()}.` : 'Belum pernah dicadangkan.'}
+        {tetap ? (tersinkron ? 'Data tersimpan di perangkat ini dan di perangkat lain yang tersambung.' : 'Semua data tersimpan di perangkat ini saja, belum disinkronkan. Kalau ' + (hp ? 'aplikasinya' : 'data browser') + ' dihapus, catatanmu ikut hilang.') : 'Browser ini tidak mengizinkan penyimpanan. Data hilang saat halaman ditutup.'}{' '}
+        {cadanganTerakhir ? `Cadangan terakhir ${tanggalKalimat(keTanggal(new Date(cadanganTerakhir)))}.` : 'Belum pernah dicadangkan.'}
       </p>
       <div class="tombol-baris">
         <button type="button" class="utama" onClick={() => void unduhCadangan().catch(kabarkanGagal)}>
@@ -164,7 +208,7 @@ function CadanganData() {
         <div class="tanya">
           <p>
             Cadangan ini berisi {jumlahIsi(calon.data)}
-            {calon.dibuat ? `, dibuat ${labelTanggal(keTanggal(new Date(calon.dibuat))).toLowerCase()}` : ''}. Data di perangkat ini ({jumlahIsi(data)}) akan diganti.
+            {calon.dibuat ? `, dibuat ${tanggalKalimat(keTanggal(new Date(calon.dibuat)))}` : ''}. Data di perangkat ini ({jumlahIsi(data)}) akan diganti{tersinkron ? ', begitu juga di perangkat lain yang tersambung' : ''}.
           </p>
           <div class="tombol-baris">
             <button type="button" class="utama" onClick={() => void ganti(calon.data, 'Cadangan dipulihkan.')}>
@@ -178,9 +222,9 @@ function CadanganData() {
       )}
       {hapus ? (
         <div class="tanya">
-          <p>Hapus {jumlahIsi(data)} dari perangkat ini? Unduh cadangan dulu kalau masih ragu.</p>
+          <p>Hapus {jumlahIsi(data)} dari perangkat ini? {tersinkron ? 'Sinkron ikut diputus, jadi data di perangkat lain tetap ada.' : 'Unduh cadangan dulu kalau masih ragu.'}</p>
           <div class="tombol-baris">
-            <button type="button" class="kedua bahaya" onClick={() => void ganti(dataKosong(), 'Semua data dihapus.')}>
+            <button type="button" class="kedua bahaya" onClick={() => void ganti(dataKosong(), 'Semua data dihapus.', true)}>
               Hapus semua
             </button>
             <button type="button" class="kedua" onClick={() => setHapus(false)}>

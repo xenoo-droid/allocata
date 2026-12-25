@@ -1,5 +1,5 @@
 import { KODE_LAIN } from './bawaan';
-import type { Arah, Data, Favorit, Transaksi, Ujung } from './tipe';
+import { type Akun, type Arah, type Data, type Favorit, type Transaksi, type Ujung, idAkun } from './tipe';
 
 const kosong = (u: Ujung) => ('akun' in u ? u.akun : u.kategori) === '';
 
@@ -24,4 +24,14 @@ export function perbaiki(data: Data, waktu: () => number): { data: Data; transak
     transaksi: transaksi.filter((t, i) => t !== data.transaksi[i]),
     favorit: favorit.filter((f, i) => f !== data.favorit[i]),
   };
+}
+
+/**
+ * Akun yang dihapus di satu perangkat, padahal di perangkat lain baru saja dipakai mencatat, dihidupkan lagi.
+ * Kalau tidak, uang di catatan itu tidak masuk ke saldo mana pun.
+ */
+export function akunTerputus(data: Data, terhapus: Akun[]): Akun[] {
+  const ada = new Set(data.akun.map((a) => a.id));
+  const dipakai = new Set([...[...data.transaksi, ...data.favorit, ...data.tagihan].flatMap((t) => [idAkun(t.dari), idAkun(t.ke)]), ...data.cocok.map((c) => c.akunId)]);
+  return terhapus.filter((a) => !ada.has(a.id) && dipakai.has(a.id));
 }

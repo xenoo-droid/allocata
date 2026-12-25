@@ -1,0 +1,19 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "allocata": {
+      "$buku": {
+        ".read": "$buku.matches(/^[A-Za-z0-9_-]{43}$/)",
+        ".indexOn": ["u"],
+        "$catatan": {
+          ".write": "$buku.matches(/^[A-Za-z0-9_-]{43}$/) && $catatan.matches(/^[A-Za-z0-9_-]{22}$/) && newData.exists()",
+          ".validate": "newData.hasChildren(['d', 'u'])",
+          "d": { ".validate": "newData.isString() && newData.val().length < 8000" },
+          "u": { ".validate": "newData.val() === now" },
+          "$lain": { ".validate": false }
+        }
+      }
+    }
+  }
+}
