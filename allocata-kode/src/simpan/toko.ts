@@ -61,10 +61,17 @@ class Toko {
     return () => this.#pendengar.delete(f);
   }
 
-  /** Menyimpan perubahan dan mengembalikan cara membatalkannya. */
-  async jalankan(ops: Operasi[]): Promise<() => Promise<void>> {
+  /**
+   * Perubahan langsung tampil. Menulisnya ke penyimpanan HP bisa makan beberapa detik, jadi jangan membuat layar menunggu
+   * `tersimpan`. Kalau gagal ditulis, data kembali seperti isi penyimpanan dan `tersimpan` ditolak.
+   */
+  jalankan(ops: Operasi[]): { tersimpan: Promise<void>; urungkan: () => Promise<void> } {
     const balik = ops.map((op) => kebalikan(op, this.data)).reverse();
     this.#pasang(terapkan(this.data, ops));
+    return { tersimpan: this.#tulis(ops), urungkan: () => this.jalankan(balik).tersimpan };
+  }
+
+  async #tulis(ops: Operasi[]) {
     try {
       await this.#gudang.tulis(ops);
     } catch (e) {
@@ -72,7 +79,6 @@ class Toko {
       throw e;
     }
     this.#saluran?.postMessage('ubah');
-    return async () => void (await this.jalankan(balik));
   }
 
   async gantiSemua(data: Data) {

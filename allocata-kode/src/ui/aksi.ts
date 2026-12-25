@@ -9,11 +9,12 @@ import { akunDari, namaUjung } from './kait';
 
 type IsiTransaksi = Pick<Transaksi, 'tanggal' | 'jumlah' | 'dari' | 'ke' | 'catatan'>;
 
-/** Menjalankan perubahan, memberi kabar, dan menyediakan tombol Urungkan. false kalau gagal. */
+/** Menjalankan perubahan, memberi kabar, dan menyediakan tombol Urungkan. Kalau ternyata gagal ditulis, kabarnya menyusul. */
 async function kerjakan(ops: Operasi[], pesan: string): Promise<boolean> {
   try {
-    const urungkan = await toko.jalankan(ops);
+    const { tersimpan, urungkan } = toko.jalankan(ops);
     kabarkan(pesan, urungkan);
+    tersimpan.catch(kabarkanGagal);
     return true;
   } catch (e) {
     kabarkanGagal(e);

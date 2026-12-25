@@ -43,6 +43,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   min-height: 46px; padding: 0 18px; border-radius: 14px; font-weight: 700; text-decoration: none; color: #fff;
 }
 .utama { background: var(--tombol); }
+.utama:active:not(:disabled), .kedua:active:not(:disabled) { filter: brightness(0.8); }
 .kedua { background: var(--kartu-2); border: 1px solid var(--garis); color: var(--teks); }
 .kotak { padding: 0; width: 48px; flex: none; }
 .penuh { width: 100%; margin-top: 14px; }

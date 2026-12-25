@@ -47,8 +47,9 @@ export function Mulai() {
       ...isi.map((a, i): Operasi => ({ koleksi: 'akun', simpan: { ...rekamanBaru(), nama: a.nama, jenis: a.jenis, emoji: JENIS_AKUN[a.jenis].emoji, saldoAwal: a.saldo ?? 0, tanggalAwal: kini, urutan: i, arsip: false } })),
     ];
     try {
-      await toko.jalankan(ops);
+      const { tersimpan } = toko.jalankan(ops);
       nav.ke('beranda');
+      await tersimpan;
       void navigator.storage?.persist?.();
     } catch (e) {
       kabarkanGagal(e);

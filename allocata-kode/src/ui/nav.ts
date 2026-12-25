@@ -30,8 +30,8 @@ interface Keadaan {
   akun?: string;
 }
 
-/** `n` adalah letak keadaan ini di riwayat browser. */
-const tumpuk: (Keadaan & { n: number })[] = [{ layar: 'beranda', n: 1 }];
+/** `n` adalah letak keadaan ini di riwayat browser. Kosong selama belum dimasukkan ke sana. */
+const tumpuk: [Keadaan & { n: number }, ...(Keadaan & { n?: number })[]] = [{ layar: 'beranda', n: 1 }];
 const { langgan, kabari } = buatPendengar();
 
 // Tombol kembali di HP menutup lembar dulu, baru pindah layar.
@@ -45,26 +45,62 @@ try {
   riwayat = false;
 }
 addEventListener('popstate', () => {
+  if (berjalan) {
+    berjalan = false;
+    return selaraskan();
+  }
   const lama = tumpuk.length;
-  while (tumpuk.length > 1 && tumpuk.at(-1)!.n > letak()) tumpuk.pop();
+  while (tumpuk.length > 1 && (tumpuk.at(-1)!.n ?? Infinity) > letak()) tumpuk.pop();
   tumpuk[0].n = Math.min(tumpuk[0].n, letak());
   if (tumpuk.length < lama) kabari();
 });
 
+/** true selama browser masih berpindah di riwayat. Di HP perpindahannya bisa terlambat, jadi layar tidak menunggunya. */
+let berjalan = false;
+
+/** Menyamakan riwayat browser dengan `tumpuk`: mundur dulu kalau kelebihan, lalu memasukkan yang belum tercatat. */
+function selaraskan() {
+  if (!riwayat || berjalan) return;
+  const akhir = tumpuk.findLast((k) => k.n !== undefined)!.n!;
+  if (letak() > akhir) {
+    berjalan = true;
+    history.go(akhir - letak());
+    return;
+  }
+  for (const k of tumpuk) {
+    if (k.n !== undefined) continue;
+    k.n = letak() + 1;
+    history.pushState({ n: k.n }, '');
+  }
+}
+
 function dorong(k: Keadaan) {
-  const n = letak() + 1;
-  tumpuk.push({ ...k, n });
-  if (riwayat) history.pushState({ n }, '');
+  tumpuk.push({ ...k, n: undefined });
+  selaraskan();
   kabari();
 }
 
+/** Ketukan beruntun di Simpan tidak boleh mengenai tombol di belakang lembar yang baru saja tertutup. */
+let lindungiSampai = 0;
+const lindungi = () => (lindungiSampai = performance.now() + 400);
+addEventListener(
+  'click',
+  (e) => {
+    // `detail` nol berarti dari papan ketik.
+    if (!e.detail || performance.now() > lindungiSampai) return;
+    lindungi();
+    e.preventDefault();
+    e.stopPropagation();
+  },
+  true,
+);
+
 function kembaliKe(i: number) {
   if (i < 0 || i >= tumpuk.length - 1) return;
-  if (riwayat) history.go(tumpuk[i].n - letak());
-  else {
-    tumpuk.length = i + 1;
-    kabari();
-  }
+  lindungi();
+  tumpuk.splice(i + 1);
+  selaraskan();
+  kabari();
 }
 
 export const nav = {
