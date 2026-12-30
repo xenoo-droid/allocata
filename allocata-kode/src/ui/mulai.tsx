@@ -1,11 +1,13 @@
 import { Plus, X } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import { JENIS_AKUN, URUTAN_JENIS, kategoriBawaan } from '../inti/bawaan';
+import { bankJago } from '../inti/kantong';
 import { hariIni } from '../inti/tanggal';
 import type { JenisAkun } from '../inti/tipe';
 import type { Operasi } from '../simpan/gudang';
 import { rekamanBaru, toko } from '../simpan/toko';
 import { bukaCadangan } from './berkas';
+import { type CalonKantong, IsianKantong, kantongTerisi, operasiKantong } from './isian-kantong';
 import { kabarkanGagal } from './kabar';
 import { InputRupiah } from './komponen';
 import { Logo } from './logo';
@@ -16,7 +18,11 @@ interface Calon {
   jenis: JenisAkun;
   nama: string;
   saldo: number | null;
+  kantong?: CalonKantong[];
 }
+
+/** Kantong yang sudah diisi tidak ikut tersimpan kalau nama banknya diganti jadi bank lain. */
+const kantongCalon = (a: Calon) => (bankJago(a) ? kantongTerisi(a.kantong ?? []) : []);
 
 const SARAN: Partial<Record<JenisAkun, string[]>> = {
   bank: ['BCA', 'BRI', 'Mandiri', 'BNI', 'BSI', 'SeaBank', 'Bank Jago', 'blu'],
@@ -37,14 +43,19 @@ export function Mulai() {
   const mulai = async () => {
     // Baris yang dibiarkan kosong diabaikan, tapi saldo tanpa nama pasti ada yang terlewat.
     const isi = akun.map((a) => ({ ...a, nama: a.nama.trim() })).filter((a) => a.nama || a.saldo);
+    const semuaNama = isi.flatMap((a) => [a.nama, ...kantongCalon(a).map((k) => k.nama)]).map((n) => n.toLowerCase());
     const tanpaNama = isi.find((a) => !a.nama);
     if (!isi.length) return setSalah('Isi minimal satu akun.');
     if (tanpaNama) return setSalah(`Akun ${JENIS_AKUN[tanpaNama.jenis].label.toLowerCase()} belum diberi nama.`);
-    if (new Set(isi.map((a) => a.nama.toLowerCase())).size < isi.length) return setSalah('Ada dua akun dengan nama yang sama.');
+    if (semuaNama.includes('')) return setSalah('Ada kantong yang belum diberi nama.');
+    if (new Set(semuaNama).size < semuaNama.length) return setSalah('Ada dua akun atau kantong dengan nama yang sama.');
     const kini = hariIni();
     const ops: Operasi[] = [
       ...(toko.data.kategori.length ? [] : kategoriBawaan(Date.now()).map((k): Operasi => ({ koleksi: 'kategori', simpan: k }))),
-      ...isi.map((a, i): Operasi => ({ koleksi: 'akun', simpan: { ...rekamanBaru(), nama: a.nama, jenis: a.jenis, emoji: JENIS_AKUN[a.jenis].emoji, saldoAwal: a.saldo ?? 0, tanggalAwal: kini, urutan: i, arsip: false } })),
+      ...isi.flatMap((a, i): Operasi[] => {
+        const akun = { ...rekamanBaru(), nama: a.nama, jenis: a.jenis, emoji: JENIS_AKUN[a.jenis].emoji, saldoAwal: a.saldo ?? 0, tanggalAwal: kini, urutan: i, arsip: false };
+        return [{ koleksi: 'akun', simpan: akun }, ...operasiKantong(akun.id, kantongCalon(a), isi.length)];
+      }),
     ];
     try {
       const { tersimpan } = toko.jalankan(ops);
@@ -94,10 +105,11 @@ export function Mulai() {
                 <input id={`nama-${a.kunci}`} type="text" maxLength={40} autoComplete="off" list={SARAN[a.jenis] && `saran-${a.jenis}`} placeholder={JENIS_AKUN[a.jenis].contoh} value={a.nama} onInput={(e) => ubah(a.kunci, { nama: e.currentTarget.value })} />
               </div>
               <div class="bidang">
-                <label for={`saldo-${a.kunci}`}>{JENIS_AKUN[a.jenis].saldoAwal}</label>
+                <label for={`saldo-${a.kunci}`}>{bankJago(a) ? 'Saldo Kantong Utama' : JENIS_AKUN[a.jenis].saldoAwal}</label>
                 <InputRupiah id={`saldo-${a.kunci}`} nilai={a.saldo} ubah={(saldo) => ubah(a.kunci, { saldo })} />
               </div>
             </div>
+            {bankJago(a) && <IsianKantong awalan={`k${a.kunci}`} isi={a.kantong ?? []} ubah={(kantong) => ubah(a.kunci, { kantong })} />}
           </fieldset>
         ))}
         {Object.entries(SARAN).map(([j, isi]) => (

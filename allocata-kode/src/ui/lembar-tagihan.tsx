@@ -10,7 +10,7 @@ import { type Akun, type Tagihan, type Ujung, type Ulang, idAkun, idKategori } f
 import type { Operasi } from '../simpan/gudang';
 import { rekamanBaru, waktuBaru } from '../simpan/toko';
 import { bayarTagihan, kategoriBiaya, lewatiTagihan, simpanRekaman } from './aksi';
-import { akunAktif, akunDari, infoKategori, kategoriAktif, useSekali, useToko } from './kait';
+import { akunAktif, akunDari, infoKategori, kategoriAktif, namaAkun, useSekali, useToko } from './kait';
 import { InputRupiah, Lembar, Pilihan } from './komponen';
 import { nav } from './nav';
 
@@ -18,7 +18,7 @@ const tutup = (beres: boolean): boolean => {
   if (beres) nav.mundur();
   return beres;
 };
-const opsiAkun = (a: Akun[]) => a.map((x) => ({ id: x.id, label: x.nama, emoji: x.emoji || JENIS_AKUN[x.jenis].emoji }));
+const opsiAkun = (a: Akun[]) => a.map((x) => ({ id: x.id, label: namaAkun(x), emoji: x.emoji || JENIS_AKUN[x.jenis].emoji }));
 const pembayar = (terpakai?: string) => akunAktif().filter((a) => (a.jenis !== 'utang' && a.jenis !== 'investasi') || a.id === terpakai);
 const bilangan = (s: string) => (/^\d{1,3}$/.test(s) ? Number(s) : 0);
 

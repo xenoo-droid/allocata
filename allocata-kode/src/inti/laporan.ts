@@ -1,4 +1,5 @@
 import type { Baris, Buku } from './buku';
+import { urutAkun } from './kantong';
 import { type Rentang, dalam, periodeDi, periodeSebelum } from './periode';
 import { geser, jarakHari, keTanggal } from './tanggal';
 import { type Akun, type Arah, type Data, idAkun, idKategori, jenisCatatan } from './tipe';
@@ -58,8 +59,7 @@ export function neraca(data: Data, buku: Buku, tgl: string): Neraca {
       if (j !== 'transfer') n[j] += b.jumlah;
     }
   }
-  const isi = [...data.akun]
-    .sort((a, b) => a.urutan - b.urutan)
+  const isi = urutAkun(data.akun)
     .map((akun) => ({ akun, saldo: saldo.get(akun.id) ?? 0 }))
     .filter((x) => x.saldo !== 0 || !x.akun.arsip);
   const aset = isi.filter((x) => x.akun.jenis !== 'utang');

@@ -1,5 +1,6 @@
 import { type Buku, tidakTercatat } from './buku';
 import { hitungBudget } from './budget';
+import { namaLengkap, urutAkun } from './kantong';
 import { labaRugi, neraca, tren } from './laporan';
 import { type Rentang, labelPeriode } from './periode';
 import { type Data, type Ujung, idAkun, idKategori, jenisCatatan } from './tipe';
@@ -10,7 +11,7 @@ const judul = (...s: string[]): Sel[] => s.map((tebal) => ({ tebal }));
 
 /** Semua catatan, ditambah laporan 12 periode terakhir sampai `r`. */
 export function lembarExcel(data: Data, buku: Buku, r: Rentang): LembarKerja[] {
-  const namaAkun = new Map(data.akun.map((a) => [a.id, a.nama]));
+  const namaAkun = new Map(data.akun.map((a) => [a.id, namaLengkap(a, data.akun)]));
   const namaKategori = new Map(data.kategori.map((k) => [k.id, k.nama]));
   const kategori = (id: string) => (tidakTercatat(id) ? 'Tidak tercatat' : (namaKategori.get(id) ?? 'Sudah dihapus'));
   const akun = (u: Ujung) => (idAkun(u) === undefined ? '' : (namaAkun.get(idAkun(u)!) ?? 'Sudah dihapus'));
@@ -58,10 +59,9 @@ export function lembarExcel(data: Data, buku: Buku, r: Rentang): LembarKerja[] {
 
   const n = periode.map((p) => neraca(data, buku, p.akhir));
   const barisAkun = (bagian: 'aset' | 'utang'): Sel[][] =>
-    [...data.akun]
-      .sort((a, b) => a.urutan - b.urutan)
+    urutAkun(data.akun)
       .filter((a) => n.some((x) => x[bagian].some((y) => y.akun.id === a.id)))
-      .map((a) => [a.nama, ...n.map((x) => x[bagian].find((y) => y.akun.id === a.id)?.saldo ?? 0)]);
+      .map((a) => [namaAkun.get(a.id)!, ...n.map((x) => x[bagian].find((y) => y.akun.id === a.id)?.saldo ?? 0)]);
   const neracaLembar: LembarKerja = {
     nama: 'Neraca',
     lebar: [26, ...lebarPeriode],

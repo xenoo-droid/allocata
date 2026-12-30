@@ -25,3 +25,6 @@ export function kabariHP() {
     if (toko.siap && t !== akhir) hp!.catatanTerakhir((akhir = t));
   });
 }
+
+/** Ditolak kalau browser tidak mengizinkan, misalnya saat dibuka lewat alamat WiFi (http). */
+export const salinTeks = async (teks: string): Promise<void> => (hp ? hp.salin(teks) : navigator.clipboard.writeText(teks));

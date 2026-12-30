@@ -9,7 +9,7 @@ import { type Akun, type Anggaran, type Favorit, type Tagihan, type Transaksi, t
 import type { Operasi } from '../simpan/gudang';
 import { rekamanBaru, toko, waktuBaru } from '../simpan/toko';
 import { kabarkan, kabarkanGagal } from './kabar';
-import { akunDari, namaUjung } from './kait';
+import { akunDari, namaAkun, namaUjung } from './kait';
 
 type IsiTransaksi = Pick<Transaksi, 'tanggal' | 'jumlah' | 'dari' | 'ke' | 'catatan'>;
 
@@ -34,9 +34,9 @@ function pesanCatat(t: Transaksi): string {
   for (const id of [idAkun(t.dari), idAkun(t.ke)]) {
     const a = akunDari(id);
     if (!a) continue;
-    if (t.tanggal < a.tanggalAwal) return `${inti} Saldo ${a.nama} tetap, karena saldo awalnya diisi ${tanggalKalimat(a.tanggalAwal)}.`;
+    if (t.tanggal < a.tanggalAwal) return `${inti} Saldo ${namaAkun(a)} tetap, karena saldo awalnya diisi ${tanggalKalimat(a.tanggalAwal)}.`;
     const c = cocokSesudah(t, a.id, toko.data);
-    if (c) return `${inti} Saldo ${a.nama} tetap, karena sudah dicocokkan ${tanggalKalimat(c.tanggal)}.`;
+    if (c) return `${inti} Saldo ${namaAkun(a)} tetap, karena sudah dicocokkan ${tanggalKalimat(c.tanggal)}.`;
   }
   return inti;
 }
@@ -65,12 +65,12 @@ export function cocokkanSaldo(akun: Akun, saldo: number, tanggal: string): Promi
   const c = { ...rekamanBaru(), akunId: akun.id, tanggal, saldo };
   const buku = susunBuku({ ...toko.data, cocok: [...toko.data.cocok, c] });
   const selisih = buku.baris.find((b) => b.id === c.id)?.jumlah ?? 0;
-  return kerjakan([{ koleksi: 'cocok', simpan: c }], selisih ? `Saldo ${akun.nama} dicocokkan. ${rp(selisih)} masuk Tidak tercatat.` : `Saldo ${akun.nama} sudah cocok.`);
+  return kerjakan([{ koleksi: 'cocok', simpan: c }], selisih ? `Saldo ${namaAkun(akun)} dicocokkan. ${rp(selisih)} masuk Tidak tercatat.` : `Saldo ${namaAkun(akun)} sudah cocok.`);
 }
 
 /** Akun yang pernah dipakai tidak bisa dihapus, hanya diarsipkan, supaya riwayatnya tetap utuh. */
 export const akunTerpakai = (id: string) =>
-  [...toko.data.transaksi, ...toko.data.favorit, ...toko.data.tagihan].some((t) => idAkun(t.dari) === id || idAkun(t.ke) === id) || toko.data.cocok.some((c) => c.akunId === id);
+  [...toko.data.transaksi, ...toko.data.favorit, ...toko.data.tagihan].some((t) => idAkun(t.dari) === id || idAkun(t.ke) === id) || toko.data.cocok.some((c) => c.akunId === id) || toko.data.akun.some((a) => a.induk === id);
 
 /** Rekaman yang id-nya ditentukan isinya, supaya dua perangkat yang melakukan hal yang sama tidak menghasilkan dua rekaman. */
 const rekamanTetap = (id: string, lama: { dibuat: number } | undefined) => ({ ...rekamanBaru(id), ...(lama && { dibuat: lama.dibuat }) });

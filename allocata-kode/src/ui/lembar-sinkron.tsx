@@ -5,7 +5,7 @@ import { bacaKode } from '../sinkron/kode';
 import { type Temuan, sinkron } from '../sinkron/sinkron';
 import { toko } from '../simpan/toko';
 import { unduhCadangan } from './berkas';
-import { hp, iniAndroid } from './hp';
+import { iniAndroid, salinTeks } from './hp';
 import { kabarkan, kabarkanGagal } from './kabar';
 import { useSekali, useToko } from './kait';
 import { Lembar } from './komponen';
@@ -50,7 +50,7 @@ export function IsiSinkron() {
   }
   const status = s.status in STATUS ? STATUS[s.status as keyof typeof STATUS] : s.pesan;
   const salin = () =>
-    (hp ? Promise.resolve(hp.salin(meta.kode)) : navigator.clipboard.writeText(meta.kode)).then(
+    salinTeks(meta.kode).then(
       () => kabarkan('Kode disalin.'),
       () => kabarkan('Tidak bisa menyalin. Tekan lama kodenya untuk menyalin sendiri.'),
     );

@@ -10,7 +10,7 @@ import { unduhExcel } from './berkas';
 import { DaftarJatah } from './budget';
 import { Donat, GrafikTren } from './grafik';
 import { kabarkanGagal } from './kabar';
-import { infoKategori, useHariIni, useToko } from './kait';
+import { infoKategori, namaAkun, useHariIni, useToko } from './kait';
 import { Kosong, Nominal } from './komponen';
 import { nav } from './nav';
 
@@ -168,7 +168,7 @@ function DaftarSaldo({ judul, isi, total }: { judul: string; isi: { akun: Akun; 
       {isi.map(({ akun, saldo }) => (
         <button key={akun.id} type="button" class="baris rapat" onClick={() => nav.buka({ jenis: 'akun', id: akun.id })}>
           <span aria-hidden="true">{akun.emoji}</span>
-          <span class="baris-isi">{akun.nama}</span>
+          <span class="baris-isi">{namaAkun(akun)}</span>
           <span class={saldo < 0 ? 'baris-nominal minus' : 'baris-nominal'}>
             <Nominal n={saldo} />
           </span>

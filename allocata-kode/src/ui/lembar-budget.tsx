@@ -5,7 +5,7 @@ import { rp } from '../inti/rupiah';
 import { HARI, geser, hariIni, keDate, tanggalSah } from '../inti/tanggal';
 import type { Ulang } from '../inti/tipe';
 import { lewatiSetoran, setorSisa, simpanJatah, simpanPola } from './aksi';
-import { akunAktif, infoKategori, kategoriAktif, useSekali, useToko } from './kait';
+import { akunAktif, infoKategori, kategoriAktif, namaAkun, useSekali, useToko } from './kait';
 import { InputRupiah, Lembar, Pilihan } from './komponen';
 import { nav } from './nav';
 
@@ -215,8 +215,8 @@ export function LembarSetoran({ mulai }: { mulai: string }) {
           <label for="jumlah-setor">Jumlah</label>
           <InputRupiah id="jumlah-setor" nilai={jumlah} ubah={setJumlah} besar />
         </div>
-        <Pilihan nama="dari-setor" label="Dari akun" opsi={asal.map((a) => ({ id: a.id, label: a.nama, emoji: a.emoji }))} nilai={dari} ubah={setDari} />
-        {tujuan.length > 1 && <Pilihan nama="ke-setor" label="Ke akun" opsi={tujuan.map((a) => ({ id: a.id, label: a.nama, emoji: a.emoji }))} nilai={ke} ubah={setKe} />}
+        <Pilihan nama="dari-setor" label="Dari akun" opsi={asal.map((a) => ({ id: a.id, label: namaAkun(a), emoji: a.emoji }))} nilai={dari} ubah={setDari} />
+        {tujuan.length > 1 && <Pilihan nama="ke-setor" label="Ke akun" opsi={tujuan.map((a) => ({ id: a.id, label: namaAkun(a), emoji: a.emoji }))} nilai={ke} ubah={setKe} />}
         {!tujuan.length && <p class="petunjuk">Akun Dana Darurat belum ada, jadi akan dibuatkan sekalian.</p>}
       </form>
     </Lembar>

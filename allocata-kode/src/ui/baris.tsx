@@ -1,7 +1,7 @@
 import { ArrowRightLeft } from 'lucide-preact';
 import type { Baris } from '../inti/buku';
 import { idAkun, idKategori, jenisCatatan } from '../inti/tipe';
-import { akunDari, infoKategori } from './kait';
+import { akunDari, infoKategori, namaAkun } from './kait';
 import { Nominal } from './komponen';
 import { nav } from './nav';
 
@@ -9,11 +9,14 @@ import { nav } from './nav';
 export function BarisCatatan({ b, akun }: { b: Baris; akun?: string }) {
   const jenis = jenisCatatan(b);
   const kat = infoKategori(idKategori(jenis === 'masuk' ? b.dari : b.ke));
-  const [asal, tujuan] = [akunDari(idAkun(b.dari))?.nama, akunDari(idAkun(b.ke))?.nama];
+  const [asal, tujuan] = [akunDari(idAkun(b.dari)), akunDari(idAkun(b.ke))].map((a) => a && namaAkun(a));
   const jenisTujuan = akunDari(idAkun(b.ke))?.jenis;
-  const transfer = jenisTujuan === 'utang' ? `Bayar ${tujuan}` : jenisTujuan === 'darurat' || jenisTujuan === 'investasi' ? `Setor ${tujuan}` : 'Transfer';
+  const rekening = (id: string | undefined) => akunDari(id)?.induk ?? id;
+  const namaKantong = (id: string | undefined) => (akunDari(id)?.induk ? akunDari(id)!.nama : 'Kantong Utama');
+  const antarKantong = jenis === 'transfer' && rekening(idAkun(b.dari)) === rekening(idAkun(b.ke));
+  const transfer = jenisTujuan === 'utang' ? `Bayar ${tujuan}` : jenisTujuan === 'darurat' || jenisTujuan === 'investasi' ? `Setor ${tujuan}` : antarKantong ? 'Pindah kantong' : 'Transfer';
   const judul = b.catatan || (jenis === 'transfer' ? transfer : kat.nama);
-  const sub = jenis === 'transfer' ? `${asal} ke ${tujuan}` : [judul === kat.nama ? null : kat.nama, asal ?? tujuan].filter(Boolean).join(' · ');
+  const sub = antarKantong ? `${namaKantong(idAkun(b.dari))} ke ${namaKantong(idAkun(b.ke))}` : jenis === 'transfer' ? `${asal} ke ${tujuan}` : [judul === kat.nama ? null : kat.nama, asal ?? tujuan].filter(Boolean).join(' · ');
   const arah = jenis === 'transfer' && akun ? (idAkun(b.ke) === akun ? 'masuk' : 'keluar') : jenis;
   return (
     <button type="button" class="baris" onClick={() => nav.buka(b.cocok ? { jenis: 'cocok', id: b.cocok.id } : { jenis: 'catat', id: b.id })}>

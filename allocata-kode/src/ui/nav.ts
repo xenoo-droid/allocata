@@ -18,7 +18,8 @@ export type Lembar =
   | { jenis: 'catat'; isi?: Isian; id?: string }
   | { jenis: 'favorit'; id?: string }
   | { jenis: 'akun'; id: string }
-  | { jenis: 'akun-ubah'; id?: string; jenisAkun?: JenisAkun }
+  | { jenis: 'akun-ubah'; id?: string; jenisAkun?: JenisAkun; induk?: string }
+  | { jenis: 'kantong'; id: string }
   | { jenis: 'cocokkan'; akunId: string }
   | { jenis: 'cocok'; id: string }
   | { jenis: 'kategori'; id?: string; arah: Arah }

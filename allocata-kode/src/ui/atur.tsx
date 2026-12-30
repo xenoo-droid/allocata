@@ -2,6 +2,7 @@ import { CalendarPlus, Download, Plus, Upload } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { JENIS_AKUN } from '../inti/bawaan';
 import type { Cadangan } from '../inti/cadangan';
+import { JENIS_KANTONG, urutAkun } from '../inti/kantong';
 import { fileKalender, tautanKalender } from '../inti/pengingat';
 import { rp } from '../inti/rupiah';
 import { hariIni, keTanggal, tanggalKalimat } from '../inti/tanggal';
@@ -11,7 +12,7 @@ import { toko } from '../simpan/toko';
 import { bukaCadangan, unduh, unduhCadangan } from './berkas';
 import { hp, iniAndroid } from './hp';
 import { kabarkan, kabarkanGagal } from './kabar';
-import { favoritUrut, namaUjung, useToko } from './kait';
+import { favoritUrut, namaAkun, namaUjung, useToko } from './kait';
 import { IsiSinkron } from './lembar-sinkron';
 import { nav } from './nav';
 
@@ -31,8 +32,8 @@ export function Atur() {
         {data.favorit.length === 0 && <p class="petunjuk">Belum ada favorit.</p>}
       </Bagian>
       <Bagian judul="Akun" tambah={() => nav.buka({ jenis: 'akun-ubah' })}>
-        {urut(data.akun).map((a) => (
-          <Butir key={a.id} emoji={a.emoji} nama={a.nama} sub={a.arsip ? 'Diarsipkan' : JENIS_AKUN[a.jenis].label} buka={() => nav.buka({ jenis: 'akun-ubah', id: a.id })} />
+        {urutAkun(data.akun).sort((a, b) => Number(a.arsip) - Number(b.arsip)).map((a) => (
+          <Butir key={a.id} emoji={a.emoji} nama={namaAkun(a)} sub={a.arsip ? 'Diarsipkan' : a.kantong ? JENIS_KANTONG[a.kantong].label : JENIS_AKUN[a.jenis].label} buka={() => nav.buka({ jenis: 'akun-ubah', id: a.id })} />
         ))}
       </Bagian>
       {(['keluar', 'masuk'] as Arah[]).map((arah) => (

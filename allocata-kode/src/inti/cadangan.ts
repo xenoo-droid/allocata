@@ -24,7 +24,7 @@ const JENIS = ['tunai', 'bank', 'ewallet', 'darurat', 'investasi', 'utang'];
 
 // biome-ignore lint: isi file dari luar memang belum dikenal bentuknya
 const SAH: Record<Koleksi, (r: any) => boolean> = {
-  akun: (r) => teks(r.nama) && JENIS.includes(r.jenis) && bulat(r.saldoAwal) && tanggalSah(r.tanggalAwal),
+  akun: (r) => teks(r.nama) && JENIS.includes(r.jenis) && bulat(r.saldoAwal) && tanggalSah(r.tanggalAwal) && (r.induk === undefined || teks(r.induk)) && (r.norek === undefined || teks(r.norek)),
   kategori: (r) => teks(r.nama) && ['keluar', 'masuk'].includes(r.arah),
   transaksi: (r) => bulat(r.jumlah) && r.jumlah > 0 && tanggalSah(r.tanggal) && ujung(r.dari) && ujung(r.ke) && ('akun' in r.dari || 'akun' in r.ke),
   cocok: (r) => teks(r.akunId) && bulat(r.saldo) && tanggalSah(r.tanggal),

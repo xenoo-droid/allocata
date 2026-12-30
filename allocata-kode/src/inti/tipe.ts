@@ -1,6 +1,7 @@
 /** Bentuk data Allocata. Tiap rekaman berdiri sendiri supaya bisa disinkronkan satu per satu. */
 
 export type JenisAkun = 'tunai' | 'bank' | 'ewallet' | 'darurat' | 'investasi' | 'utang';
+export type JenisKantong = 'bayar' | 'nabung';
 export type Arah = 'keluar' | 'masuk';
 export type JenisCatatan = Arah | 'transfer';
 
@@ -20,6 +21,11 @@ export interface Akun extends Rekaman {
   tanggalAwal: string;
   urutan: number;
   arsip: boolean;
+  /** Hanya untuk kantong Bank Jago: id akun Bank Jago-nya. */
+  induk?: string;
+  kantong?: JenisKantong;
+  /** Hanya untuk akun bank dan kantongnya. Catatan saja, tidak menarik data dari bank. */
+  norek?: string;
 }
 
 export interface Kategori extends Rekaman {

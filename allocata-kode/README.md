@@ -46,3 +46,5 @@ Tidak ada akun dan login. Semua perangkat yang memegang kode sinkron yang sama m
 - Akun dan kategori yang sudah dipakai diarsipkan, tidak dihapus.
 - Rekaman yang bisa dibuat dua perangkat sekaligus (jatah budget, pembayaran tagihan, setoran) memakai id yang diturunkan dari isinya, supaya tidak tercatat dua kali.
 - Field baru di rekaman harus boleh kosong, karena perangkat lain mungkin masih memakai versi lama.
+- Kantong Bank Jago adalah akun biasa dengan `induk` berisi id akun Bank Jago-nya, dan akun Bank Jago itu sendiri menjadi Kantong Utama. Memindahkan uang antar kantong adalah transfer. Kantong Nabung tetap dihitung sebagai uang harian.
+- Nomor rekening hanya catatan dan tidak menarik data dari bank. Isinya ikut di file cadangan, tapi tidak di ekspor Excel.

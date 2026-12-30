@@ -2,13 +2,14 @@ import { ChevronRight, Plus } from 'lucide-preact';
 import { useRef } from 'preact/hooks';
 import { kekayaan } from '../inti/buku';
 import { JENIS_AKUN } from '../inti/bawaan';
+import { susunAkun } from '../inti/kantong';
 import { angka } from '../inti/rupiah';
 import { geser, tanggalKalimat } from '../inti/tanggal';
 import { type Akun, type Favorit as TipeFavorit, idKategori } from '../inti/tipe';
 import { catat } from './aksi';
 import { Draf } from './draf';
 import { BarisCatatan } from './baris';
-import { akunAktif, favoritAktif, infoKategori, useHariIni, useToko } from './kait';
+import { akunAktif, favoritAktif, infoKategori, namaAkun, useHariIni, useToko } from './kait';
 import { KalimatCepat } from './kalimat-cepat';
 import { Kosong, Nominal } from './komponen';
 import { nav } from './nav';
@@ -117,7 +118,25 @@ const KELOMPOK: { nama: string; ket?: string; jenis: Akun['jenis'][] }[] = [
 
 function DaftarAkun() {
   const { buku } = useToko();
-  const akun = akunAktif();
+  const susunan = susunAkun(akunAktif());
+  const petak = susunan.filter((x) => !x.kantong.length).length;
+  const saldo = (a: Akun) => buku.saldo.get(a.id) ?? 0;
+  const baris = (a: Akun, s: number, { nama = a.nama, ket, buka = 'akun' }: { nama?: string; ket?: string; buka?: 'akun' | 'kantong' } = {}) => (
+    <button key={`${buka}-${a.id}`} type="button" class="baris" onClick={() => nav.buka({ jenis: buka, id: a.id })}>
+      <span class="bulat" aria-hidden="true">
+        {a.emoji || JENIS_AKUN[a.jenis].emoji}
+      </span>
+      <span class="baris-isi">
+        <strong>
+          {nama}
+          {ket && <small> {ket}</small>}
+        </strong>
+      </span>
+      <span class={`baris-nominal ${a.jenis !== 'utang' && s < 0 ? 'minus' : ''}`}>
+        <Nominal n={a.jenis === 'utang' ? -s : s} />
+      </span>
+    </button>
+  );
   return (
     <section class="kartu akun" aria-label="Akun">
       <header class="kartu-kepala">
@@ -127,34 +146,28 @@ function DaftarAkun() {
         </button>
       </header>
       {KELOMPOK.map((g) => {
-        const isi = akun.filter((a) => g.jenis.includes(a.jenis));
+        const isi = susunan.filter((x) => g.jenis.includes(x.akun.jenis));
         if (!isi.length) return null;
         return (
           <div key={g.nama} class="kelompok">
             <h3>{g.nama}</h3>
-            {isi.map((a) => {
-              const s = buku.saldo.get(a.id) ?? 0;
-              return (
-                <button key={a.id} type="button" class="baris" onClick={() => nav.buka({ jenis: 'akun', id: a.id })}>
-                  <span class="bulat" aria-hidden="true">
-                    {a.emoji || JENIS_AKUN[a.jenis].emoji}
-                  </span>
-                  <span class="baris-isi">
-                    <strong>
-                      {a.nama}
-                      {g.ket && <small> {g.ket}</small>}
-                    </strong>
-                  </span>
-                  <span class={`baris-nominal ${a.jenis !== 'utang' && s < 0 ? 'minus' : ''}`}>
-                    <Nominal n={a.jenis === 'utang' ? -s : s} />
-                  </span>
-                </button>
-              );
-            })}
+            {isi.map(({ akun: a, kantong }) =>
+              kantong.length ? (
+                <div key={a.id} class="rekening" role="group" aria-label={`${a.nama} dan kantongnya`}>
+                  {baris(a, [a, ...kantong].reduce((n, x) => n + saldo(x), 0), { buka: 'kantong' })}
+                  <div class="daftar-kantong">
+                    {baris({ ...a, emoji: '⭐' }, saldo(a), { nama: 'Kantong Utama' })}
+                    {kantong.map((k) => baris(k, saldo(k)))}
+                  </div>
+                </div>
+              ) : (
+                baris(a, saldo(a), { nama: namaAkun(a), ket: g.ket })
+              ),
+            )}
           </div>
         );
       })}
-      <button type="button" class={akun.length % 2 ? 'petak-baru' : 'petak-baru tipis'} onClick={() => nav.buka({ jenis: 'akun-ubah' })}>
+      <button type="button" class={petak % 2 ? 'petak-baru' : 'petak-baru tipis'} onClick={() => nav.buka({ jenis: 'akun-ubah' })}>
         <Plus size={15} /> Akun
       </button>
     </section>

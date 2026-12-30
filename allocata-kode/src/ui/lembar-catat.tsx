@@ -8,7 +8,7 @@ import { geser, hariIni, tanggalSah } from '../inti/tanggal';
 import { type Akun, type Arah, type Favorit, type JenisCatatan, type Transaksi, type Ujung, idAkun, idKategori, jenisCatatan } from '../inti/tipe';
 import { waktuBaru } from '../simpan/toko';
 import { catat, hapusTransaksi, operasiFavorit, simpanRekaman, ubahTransaksi } from './aksi';
-import { akunAktif, akunDari, kategoriAktif, useSekali, useToko } from './kait';
+import { akunAktif, akunDari, kategoriAktif, namaAkun, useSekali, useToko } from './kait';
 import { InputRupiah, Lembar, Pilihan } from './komponen';
 import { type Isian, nav } from './nav';
 
@@ -54,7 +54,7 @@ function Form({ transaksi, favorit, sebagaiFavorit, awal }: { transaksi?: Transa
     // Emas dan reksa dana tidak bisa dipakai belanja langsung. Harus dijual dulu, lewat transfer.
     const aktif = akunAktif().filter((a) => jenis !== 'keluar' || a.jenis !== 'investasi' || a.id === terpakai);
     const x = akunDari(terpakai);
-    return (x?.arsip ? [...aktif, x] : aktif).map((a: Akun) => ({ id: a.id, label: a.nama, emoji: a.emoji || JENIS_AKUN[a.jenis].emoji }));
+    return (x?.arsip ? [...aktif, x] : aktif).map((a: Akun) => ({ id: a.id, label: namaAkun(a), emoji: a.emoji || JENIS_AKUN[a.jenis].emoji }));
   };
   const opsiKategori = (arah: Arah) => {
     const aktif = kategoriAktif(arah);

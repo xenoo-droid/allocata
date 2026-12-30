@@ -1,6 +1,7 @@
 import { KAMUS, KODE_LAIN } from './bawaan';
 import { nilai } from './rupiah';
 import { geser, keDate, tanggalSah } from './tanggal';
+import { kantongDari } from './kantong';
 import { type Akun, type Arah, type Data, type JenisCatatan, type Ujung, idAkun, idKategori, jenisCatatan } from './tipe';
 
 export interface Bacaan {
@@ -91,6 +92,12 @@ function sebutanAkun(akun: Akun[]): [string, Akun][] {
   const tambah = (s: string, a: Akun | undefined) => {
     if (a && s.length >= 2 && !peta.has(s)) peta.set(s, a);
   };
+  // Nama kantong sering sama dengan kategori, jadi "makan 15rb" bukan kantong Makan. Kantong harus disebut "kantong makan".
+  for (const a of akun) {
+    if (a.induk) tambah(`kantong ${kecil(a.nama).replace(/^kantong /, '')}`, a);
+    else if (kantongDari(a.id, akun).length) tambah('kantong utama', a);
+  }
+  akun = akun.filter((a) => !a.induk);
   for (const a of akun) tambah(kecil(a.nama), a);
   const pemilik = new Map<string, Set<Akun>>();
   for (const a of akun) for (const k of kecil(a.nama).split(/[^\p{L}\p{N}]+/u)) pemilik.set(k, (pemilik.get(k) ?? new Set()).add(a));

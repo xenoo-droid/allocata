@@ -6,7 +6,7 @@ import { rp } from '../inti/rupiah';
 import { labelTanggal } from '../inti/tanggal';
 import { idAkun, idKategori } from '../inti/tipe';
 import { catat } from './aksi';
-import { akunDari, infoKategori, useHariIni, useSekali, useToko } from './kait';
+import { infoKategori, namaUjung, useHariIni, useSekali, useToko } from './kait';
 import { nav } from './nav';
 
 const LABEL = { keluar: 'Keluar', masuk: 'Masuk', transfer: 'Transfer' };
@@ -63,7 +63,7 @@ export function KalimatCepat() {
 }
 
 function rincian(b: Bacaan): string {
-  const [asal, tujuan] = [b.dari && akunDari(idAkun(b.dari))?.nama, b.ke && akunDari(idAkun(b.ke))?.nama];
+  const [asal, tujuan] = [b.dari && 'akun' in b.dari ? namaUjung(b.dari) : undefined, b.ke && 'akun' in b.ke ? namaUjung(b.ke) : undefined];
   if (b.jenis === 'transfer') return `${asal} ke ${tujuan}`;
   const kat = infoKategori(idKategori((b.jenis === 'keluar' ? b.ke : b.dari) ?? { akun: '' })).nama;
   return `${kat}, ${b.jenis === 'keluar' ? 'dari' : 'ke'} ${asal ?? tujuan ?? 'akun apa?'}`;

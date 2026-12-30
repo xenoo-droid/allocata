@@ -7,7 +7,7 @@ import { Catatan } from './ui/catatan';
 import { TempatKabar } from './ui/kabar';
 import { useToko } from './ui/kait';
 import { Tersembunyi } from './ui/komponen';
-import { LembarAkun, LembarAkunUbah, LembarCocok, LembarCocokkan } from './ui/lembar-akun';
+import { LembarAkun, LembarAkunUbah, LembarCocok, LembarCocokkan, LembarKantong } from './ui/lembar-akun';
 import { Laporan } from './ui/laporan';
 import { LembarJatah, LembarPeriode, LembarSetoran } from './ui/lembar-budget';
 import { LembarCatat, LembarFavorit } from './ui/lembar-catat';
@@ -99,7 +99,9 @@ function TempatLembar({ l }: { l: Lembar }) {
     case 'akun':
       return <LembarAkun id={l.id} />;
     case 'akun-ubah':
-      return <LembarAkunUbah id={l.id} jenisAkun={l.jenisAkun} />;
+      return <LembarAkunUbah id={l.id} jenisAkun={l.jenisAkun} induk={l.induk} />;
+    case 'kantong':
+      return <LembarKantong id={l.id} />;
     case 'cocokkan':
       return <LembarCocokkan akunId={l.akunId} />;
     case 'cocok':

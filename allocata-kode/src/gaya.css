@@ -106,7 +106,16 @@ button:disabled { opacity: 0.45; cursor: default; }
   .akun .baris-isi strong { font-size: 13px; font-weight: 600; color: var(--redup); }
   .akun .baris-isi small { font-size: 12px; color: var(--kuning); }
   .akun .baris-nominal { font-size: 14.5px; }
+  .kartu.akun { grid-auto-flow: dense; }
+  .akun .rekening { grid-column: 1 / -1; padding: 4px 6px 6px; border: 1px solid var(--garis); border-radius: 15px; background: var(--kartu); }
+  .akun .rekening .baris { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 44px; padding: 6px; border: 0; background: none; }
+  .akun .rekening .bulat { grid-row: auto; }
+  .akun .rekening > .baris strong { color: var(--teks); }
 }
+.daftar-kantong { margin-left: 18px; padding-left: 10px; border-left: 2px solid var(--garis); }
+.daftar-kantong .baris { min-height: 46px; }
+.daftar-kantong .bulat { width: 32px; height: 32px; border-radius: 10px; font-size: 15px; }
+.daftar-kantong .baris-nominal { font-weight: 600; }
 .petak-baru { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 60px; border: 1px dashed var(--garis); border-radius: 15px; font-weight: 600; color: var(--redup); }
 .petak-baru.tipis { grid-column: 1 / -1; min-height: 40px; border: 0; }
 .total { padding: 14px 6px 6px; }
@@ -196,6 +205,9 @@ select { width: 100%; appearance: none; padding-right: 34px; background: var(--b
 .saldo-akun { margin-bottom: 10px; }
 .saldo-akun p { color: var(--redup); font-weight: 600; }
 .saldo-akun strong { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+.norek { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--garis); border-radius: 13px; background: var(--bilah); }
+.norek span { display: grid; }
+.norek b { font-variant-numeric: tabular-nums; user-select: all; }
 .banding b { font-variant-numeric: tabular-nums; }
 .rincian { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; }
 .rincian dt { color: var(--redup); }
@@ -304,6 +316,12 @@ select { width: 100%; appearance: none; padding-right: 34px; background: var(--b
 .calon-isi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px; }
 .calon-isi .bidang { margin-top: 10px; align-content: end; }
 .tambah-jenis { margin-top: 16px; }
+.isian-kantong { margin-top: 18px; }
+.isian-kantong .tambah-jenis { margin-top: 10px; }
+.calon-kantong { margin-top: 8px; padding: 8px 10px 12px; border: 1px solid var(--garis); border-radius: 14px; }
+.calon-kantong .calon-kepala { padding: 0; }
+.calon-kantong .pilihan { flex: 1; }
+.calon-kantong .pilihan label span { font-size: 12.5px; }
 .mulai > .tautan { margin-top: 14px; }
 
 /* Kabar */

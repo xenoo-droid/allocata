@@ -32,6 +32,6 @@ export function perbaiki(data: Data, waktu: () => number): { data: Data; transak
  */
 export function akunTerputus(data: Data, terhapus: Akun[]): Akun[] {
   const ada = new Set(data.akun.map((a) => a.id));
-  const dipakai = new Set([...[...data.transaksi, ...data.favorit, ...data.tagihan].flatMap((t) => [idAkun(t.dari), idAkun(t.ke)]), ...data.cocok.map((c) => c.akunId)]);
+  const dipakai = new Set([...[...data.transaksi, ...data.favorit, ...data.tagihan].flatMap((t) => [idAkun(t.dari), idAkun(t.ke)]), ...data.cocok.map((c) => c.akunId), ...data.akun.map((a) => a.induk)]);
   return terhapus.filter((a) => !ada.has(a.id) && dipakai.has(a.id));
 }

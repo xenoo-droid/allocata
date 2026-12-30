@@ -1,11 +1,12 @@
 import { Search } from 'lucide-preact';
 import { useMemo, useState } from 'preact/hooks';
 import { type Baris, ringkas } from '../inti/buku';
+import { urutAkun } from '../inti/kantong';
 import { angka } from '../inti/rupiah';
 import { labelBulan, labelTanggal } from '../inti/tanggal';
 import { type JenisCatatan, idAkun, idKategori, jenisCatatan } from '../inti/tipe';
 import { BarisCatatan } from './baris';
-import { namaUjung, useHariIni, useToko } from './kait';
+import { namaAkun, namaUjung, useHariIni, useToko } from './kait';
 import { Kosong, Nominal, Pilihan } from './komponen';
 
 const SEKALI = 150;
@@ -48,9 +49,9 @@ export function Catatan({ akunAwal, kategoriAwal }: { akunAwal?: string; kategor
         <div class="saring-baris">
           <select aria-label="Akun" value={akun} onChange={(e) => saring(setAkun)(e.currentTarget.value)}>
             <option value="">Semua akun</option>
-            {urut(data.akun).map((a) => (
+            {urutAkun(data.akun).map((a) => (
               <option key={a.id} value={a.id}>
-                {a.nama}
+                {namaAkun(a)}
               </option>
             ))}
           </select>
