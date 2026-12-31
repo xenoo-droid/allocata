@@ -10,6 +10,7 @@ import { Tersembunyi } from './ui/komponen';
 import { LembarAkun, LembarAkunUbah, LembarCocok, LembarCocokkan, LembarKantong } from './ui/lembar-akun';
 import { Laporan } from './ui/laporan';
 import { LembarJatah, LembarPeriode, LembarSetoran } from './ui/lembar-budget';
+import { LembarBunga } from './ui/lembar-bunga';
 import { LembarCatat, LembarFavorit } from './ui/lembar-catat';
 import { LembarKategori } from './ui/lembar-kategori';
 import { LembarSinkron } from './ui/lembar-sinkron';
@@ -120,6 +121,8 @@ function TempatLembar({ l }: { l: Lembar }) {
       return <LembarCicilan />;
     case 'bayar':
       return <LembarBayar id={l.id} />;
+    case 'bunga':
+      return <LembarBunga id={l.id} tanggal={l.tanggal} />;
     case 'sinkron':
       return <LembarSinkron kode={l.kode} />;
   }

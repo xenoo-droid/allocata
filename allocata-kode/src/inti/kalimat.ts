@@ -1,3 +1,4 @@
+import { catatanBunga } from './bunga';
 import { KAMUS, KODE_LAIN } from './bawaan';
 import { nilai } from './rupiah';
 import { geser, keDate, tanggalSah } from './tanggal';
@@ -121,7 +122,7 @@ export function tebakKategori(catatan: string, arah: Arah, data: Data): { id: st
   const skor = new Map<string, number>();
   if (cari.size) {
     for (const t of data.transaksi) {
-      if (jenisCatatan(t) !== arah) continue;
+      if (jenisCatatan(t) !== arah || catatanBunga(t.id)) continue;
       const id = (arah === 'keluar' ? idKategori(t.ke) : idKategori(t.dari))!;
       const kena = kataKunci(t.catatan).filter((k) => k.length >= 3 && cari.has(k)).length;
       if (kena) skor.set(id, (skor.get(id) ?? 0) + kena);
@@ -146,7 +147,7 @@ export function akunBiasa(data: Data, jenis: JenisCatatan, kecuali?: string): st
   let akhir: { dibuat: number; id: string } | undefined;
   for (const t of data.transaksi) {
     const id = jenis === 'masuk' ? idAkun(t.ke) : idAkun(t.dari);
-    if (jenisCatatan(t) === jenis && id && boleh.has(id) && (!akhir || t.dibuat > akhir.dibuat)) akhir = { dibuat: t.dibuat, id };
+    if (jenisCatatan(t) === jenis && !catatanBunga(t.id) && id && boleh.has(id) && (!akhir || t.dibuat > akhir.dibuat)) akhir = { dibuat: t.dibuat, id };
   }
   const urut: Akun['jenis'][] = jenis === 'keluar' ? ['tunai', 'ewallet', 'bank'] : ['bank', 'ewallet', 'tunai'];
   return akhir?.id ?? urut.map((j) => aktif.find((a) => a.jenis === j)).find(Boolean)?.id ?? aktif.find((a) => a.jenis !== 'investasi' && a.jenis !== 'utang')?.id;

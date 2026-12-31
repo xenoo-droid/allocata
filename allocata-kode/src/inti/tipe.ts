@@ -26,6 +26,10 @@ export interface Akun extends Rekaman {
   kantong?: JenisKantong;
   /** Hanya untuk akun bank dan kantongnya. Catatan saja, tidak menarik data dari bank. */
   norek?: string;
+  /** Bunga tabungan mulai dihitung pada tanggal ini. Kosong berarti tidak dihitung. Kantong Jago mengikuti rekeningnya. */
+  bungaSejak?: string;
+  /** Persen per tahun. Kosong berarti memakai suku bunga bawaan di `bunga.ts`. */
+  bungaPersen?: number;
 }
 
 export interface Kategori extends Rekaman {

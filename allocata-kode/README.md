@@ -47,4 +47,6 @@ Tidak ada akun dan login. Semua perangkat yang memegang kode sinkron yang sama m
 - Rekaman yang bisa dibuat dua perangkat sekaligus (jatah budget, pembayaran tagihan, setoran) memakai id yang diturunkan dari isinya, supaya tidak tercatat dua kali.
 - Field baru di rekaman harus boleh kosong, karena perangkat lain mungkin masih memakai versi lama.
 - Kantong Bank Jago adalah akun biasa dengan `induk` berisi id akun Bank Jago-nya, dan akun Bank Jago itu sendiri menjadi Kantong Utama. Memindahkan uang antar kantong adalah transfer. Kantong Nabung tetap dihitung sebagai uang harian.
+- Bunga SeaBank, Bank Jago, dan bluSaving dihitung sendiri dari saldo yang tercatat di `src/inti/bunga.ts`, tanpa data dari bank. Bunga harian SeaBank dicatat otomatis, sedangkan yang bulanan menunggu dikonfirmasi di Beranda. Kalau sinkron aktif, bunga harian baru dicatat setelah perubahan dari perangkat lain masuk.
+- Suku bunga bawaan di `bunga.ts` berasal dari halaman resmi bank per 31 Desember 2026. Kalau bank mengubahnya, ganti di sana atau isi persennya di akun.
 - Nomor rekening hanya catatan dan tidak menarik data dari bank. Isinya ikut di file cadangan, tapi tidak di ekspor Excel.

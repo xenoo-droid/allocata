@@ -29,6 +29,7 @@ export type Lembar =
   | { jenis: 'tagihan'; id?: string }
   | { jenis: 'cicilan' }
   | { jenis: 'bayar'; id: string }
+  | { jenis: 'bunga'; id: string; tanggal: string }
   | { jenis: 'sinkron'; kode?: string };
 
 interface Keadaan {

@@ -1,10 +1,11 @@
-import { KODE_LAIN } from '../inti/bawaan';
+import { KODE_LAIN, kategoriBawaan } from '../inti/bawaan';
 import type { Setoran } from '../inti/budget';
+import { type DrafBunga, type PosBunga, asalBungaHarian, idBunga } from '../inti/bunga';
 import { cocokSesudah, ringkas, susunBuku } from '../inti/buku';
 import { type Rentang, awalPola, dalam, labelPeriode, periodeDi } from '../inti/periode';
 import { rp } from '../inti/rupiah';
 import { majukan } from '../inti/tagihan';
-import { hariIni, tanggalKalimat } from '../inti/tanggal';
+import { geser, hariIni, tanggalKalimat } from '../inti/tanggal';
 import { type Akun, type Anggaran, type Favorit, type Tagihan, type Transaksi, type Ujung, type Ulang, idAkun, jenisCatatan } from '../inti/tipe';
 import type { Operasi } from '../simpan/gudang';
 import { rekamanBaru, toko, waktuBaru } from '../simpan/toko';
@@ -50,7 +51,14 @@ export function ubahTransaksi(lama: Transaksi, isi: IsiTransaksi, tambahan: Oper
   return kerjakan([{ koleksi: 'transaksi', simpan: { ...lama, ...isi, catatan: isi.catatan.trim(), diubah: waktuBaru() } }, ...tambahan], 'Perubahan disimpan.');
 }
 
-export const hapusTransaksi = (t: Transaksi) => kerjakan([{ koleksi: 'transaksi', hapus: t.id }], 'Catatan dihapus.');
+export function hapusTransaksi(t: Transaksi): Promise<boolean> {
+  const ops: Operasi[] = [{ koleksi: 'transaksi', hapus: t.id }];
+  // Bunga harian yang dihapus tidak boleh dicatat lagi oleh aplikasi.
+  const asal = asalBungaHarian(t.id);
+  const a = akunDari(asal?.akunId);
+  if (asal && a?.bungaSejak && a.bungaSejak <= asal.tanggal) ops.push(operasiBungaSejak(a, geser(asal.tanggal, 1)));
+  return kerjakan(ops, 'Catatan dihapus.');
+}
 
 export const operasiFavorit = (isi: Pick<Favorit, 'nama' | 'jumlah' | 'dari' | 'ke'>): Operasi => ({
   koleksi: 'favorit',
@@ -67,6 +75,29 @@ export function cocokkanSaldo(akun: Akun, saldo: number, tanggal: string): Promi
   const selisih = buku.baris.find((b) => b.id === c.id)?.jumlah ?? 0;
   return kerjakan([{ koleksi: 'cocok', simpan: c }], selisih ? `Saldo ${namaAkun(akun)} dicocokkan. ${rp(selisih)} masuk Tidak tercatat.` : `Saldo ${namaAkun(akun)} sudah cocok.`);
 }
+
+const operasiBungaSejak = (a: Akun, bungaSejak: string): Operasi => ({ koleksi: 'akun', simpan: { ...a, bungaSejak, diubah: waktuBaru() } });
+
+/** Kategori "Bunga tabungan" belum ada di buku yang dibuat sebelum fitur bunga, jadi ditambahkan saat pertama dibutuhkan. */
+export function siapkanKategoriBunga(): { id: string; ops: Operasi[] } {
+  const { kategori } = toko.data;
+  const punya = kategori.find((k) => k.arah === 'masuk' && k.kode === 'bunga');
+  if (punya) return { id: punya.id, ops: [] };
+  const baru = kategoriBawaan(waktuBaru()).find((k) => k.kode === 'bunga')!;
+  return { id: baru.id, ops: [{ koleksi: 'kategori', simpan: { ...baru, urutan: Math.max(0, ...kategori.map((k) => k.urutan)) + 1 } }] };
+}
+
+/** Akunnya dibaca ulang, karena bisa sudah berubah sejak drafnya digambar. */
+const tandaiBunga = (d: DrafBunga): Operasi => operasiBungaSejak(akunDari(d.akun.id) ?? d.akun, geser(d.tanggal, 1));
+
+export function catatBungaBulanan(d: DrafBunga, isi: PosBunga[] = d.isi): Promise<boolean> {
+  const { id: kategori, ops } = siapkanKategoriBunga();
+  const masuk = isi.filter((x) => x.jumlah > 0);
+  for (const x of masuk) ops.push({ koleksi: 'transaksi', simpan: { ...rekamanBaru(idBunga(x.akun.id, d.tanggal, false)), tanggal: d.tanggal, jumlah: x.jumlah, dari: { kategori }, ke: { akun: x.akun.id }, catatan: `Bunga ${d.akun.nama}` } });
+  return kerjakan([...ops, tandaiBunga(d)], `Bunga ${d.akun.nama} ${rp(masuk.reduce((n, x) => n + x.jumlah, 0))} tercatat.`);
+}
+
+export const lewatiBunga = (d: DrafBunga) => kerjakan([tandaiBunga(d)], `Bunga ${d.akun.nama} ${tanggalKalimat(d.tanggal)} dilewati.`);
 
 /** Akun yang pernah dipakai tidak bisa dihapus, hanya diarsipkan, supaya riwayatnya tetap utuh. */
 export const akunTerpakai = (id: string) =>

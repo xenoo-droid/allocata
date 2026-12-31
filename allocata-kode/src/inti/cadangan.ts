@@ -1,3 +1,4 @@
+import { bungaHarian } from './bunga';
 import { perbaiki } from './perbaikan';
 import { tanggalSah } from './tanggal';
 import { type Data, KOLEKSI, type Koleksi, type Rekaman, type Ujung, dataKosong } from './tipe';
@@ -24,7 +25,8 @@ const JENIS = ['tunai', 'bank', 'ewallet', 'darurat', 'investasi', 'utang'];
 
 // biome-ignore lint: isi file dari luar memang belum dikenal bentuknya
 const SAH: Record<Koleksi, (r: any) => boolean> = {
-  akun: (r) => teks(r.nama) && JENIS.includes(r.jenis) && bulat(r.saldoAwal) && tanggalSah(r.tanggalAwal) && (r.induk === undefined || teks(r.induk)) && (r.norek === undefined || teks(r.norek)),
+  akun: (r) => teks(r.nama) && JENIS.includes(r.jenis) && bulat(r.saldoAwal) && tanggalSah(r.tanggalAwal) && (r.induk === undefined || teks(r.induk)) && (r.norek === undefined || teks(r.norek)) &&
+    (r.bungaSejak === undefined || (teks(r.bungaSejak) && tanggalSah(r.bungaSejak))) && (r.bungaPersen === undefined || (Number.isFinite(r.bungaPersen) && r.bungaPersen >= 0)),
   kategori: (r) => teks(r.nama) && ['keluar', 'masuk'].includes(r.arah),
   transaksi: (r) => bulat(r.jumlah) && r.jumlah > 0 && tanggalSah(r.tanggal) && ujung(r.dari) && ujung(r.ke) && ('akun' in r.dari || 'akun' in r.ke),
   cocok: (r) => teks(r.akunId) && bulat(r.saldo) && tanggalSah(r.tanggal),
@@ -69,7 +71,7 @@ export function bacaCadangan(isi: string): Cadangan {
 
 /** Sudah berapa hari ada perubahan yang belum dicadangkan. */
 export function hariTanpaCadangan(data: Data, terakhir: number | undefined, kini: number): number {
-  const semua: Rekaman[] = [...data.transaksi, ...data.cocok, ...data.akun];
+  const semua: Rekaman[] = [...data.transaksi.filter((t) => !bungaHarian(t.id)), ...data.cocok, ...data.akun];
   if (!data.transaksi.length || (terakhir !== undefined && semua.every((r) => r.diubah <= terakhir))) return 0;
   return Math.floor((kini - (terakhir ?? semua.reduce((m, r) => Math.min(m, r.dibuat), kini))) / 86_400_000);
 }

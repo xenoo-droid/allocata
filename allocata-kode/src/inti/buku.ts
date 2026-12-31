@@ -1,4 +1,5 @@
 import { type Akun, type Cocok, type Data, type Transaksi, type Ujung, idAkun, idKategori, jenisCatatan } from './tipe';
+import { geser } from './tanggal';
 
 /** Kategori semu untuk selisih saat mencocokkan saldo. Tidak tersimpan, selalu dihitung ulang. */
 export const TT_KELUAR = 'tidak-tercatat-keluar';
@@ -40,16 +41,9 @@ type Langkah =
 const bandingLangkah = (a: Langkah, b: Langkah) =>
   a.tanggal.localeCompare(b.tanggal) || a.waktu - b.waktu || a.urut - b.urut || a.id.localeCompare(b.id);
 
-/**
- * Menghitung seluruh buku dari nol.
- *
- * Saldo awal dan pencocokan sama-sama berarti "saat itu saldonya sekian", jadi catatan susulan
- * bertanggal sebelumnya tidak mengubah saldo sekarang. Untuk pencocokan, catatan susulan
- * mengurangi "Tidak tercatat", sehingga uang yang sama tidak terpotong dua kali.
- */
-export function susunBuku(data: Data): Buku {
+/** Semua yang mengubah saldo tiap akun, belum diurutkan. */
+function susunLangkah(data: Data): Map<string, Langkah[]> {
   const langkah = new Map<string, Langkah[]>();
-  const akun = new Map(data.akun.map((a) => [a.id, a]));
   for (const a of data.akun) {
     langkah.set(a.id, [{ tanggal: a.tanggalAwal, waktu: a.dibuat, id: a.id, urut: 0, awal: tanda(a, a.saldoAwal) }]);
   }
@@ -59,6 +53,41 @@ export function susunBuku(data: Data): Buku {
     langkah.get(idAkun(t.ke) ?? '')?.push({ ...dasar, delta: t.jumlah });
   }
   for (const c of data.cocok) langkah.get(c.akunId)?.push({ tanggal: c.tanggal, waktu: c.dibuat, id: c.id, urut: 2, cocok: c });
+  return langkah;
+}
+
+/** Saldo tiap akun di akhir hari, dari tanggal `mulai` sampai `akhir`. Sebelum akunnya mulai dicatat, saldonya dianggap nol. */
+export function saldoAkhirHari(data: Data, mulai: string, akhir: string): Map<string, number[]> {
+  const hasil = new Map<string, number[]>();
+  const akun = new Map(data.akun.map((a) => [a.id, a]));
+  for (const [id, daftar] of susunLangkah(data)) {
+    const a = akun.get(id)!;
+    daftar.sort(bandingLangkah);
+    const harian: number[] = [];
+    let jalan = 0;
+    let i = 0;
+    for (let tgl = mulai; tgl <= akhir; tgl = geser(tgl, 1)) {
+      for (; i < daftar.length && daftar[i].tanggal <= tgl; i++) {
+        const l = daftar[i];
+        jalan = l.urut === 0 ? l.awal : l.urut === 1 ? jalan + l.delta : tanda(a, l.cocok.saldo);
+      }
+      harian.push(tgl < a.tanggalAwal ? 0 : jalan);
+    }
+    hasil.set(id, harian);
+  }
+  return hasil;
+}
+
+/**
+ * Menghitung seluruh buku dari nol.
+ *
+ * Saldo awal dan pencocokan sama-sama berarti "saat itu saldonya sekian", jadi catatan susulan
+ * bertanggal sebelumnya tidak mengubah saldo sekarang. Untuk pencocokan, catatan susulan
+ * mengurangi "Tidak tercatat", sehingga uang yang sama tidak terpotong dua kali.
+ */
+export function susunBuku(data: Data): Buku {
+  const langkah = susunLangkah(data);
+  const akun = new Map(data.akun.map((a) => [a.id, a]));
 
   const saldo = new Map<string, number>();
   const sebelumCocok = new Map<string, number>();

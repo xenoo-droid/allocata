@@ -1,3 +1,4 @@
+import { bungaHarian } from '../inti/bunga';
 import { hariIni } from '../inti/tanggal';
 import { toko } from '../simpan/toko';
 
@@ -21,7 +22,7 @@ export function kabariHP() {
   if (!hp) return;
   let akhir = '';
   toko.langgan(() => {
-    const t = toko.buku.baris.find((b) => b.tanggal <= hariIni())?.tanggal ?? '';
+    const t = toko.buku.baris.find((b) => b.tanggal <= hariIni() && !bungaHarian(b.id))?.tanggal ?? '';
     if (toko.siap && t !== akhir) hp!.catatanTerakhir((akhir = t));
   });
 }

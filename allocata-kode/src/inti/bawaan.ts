@@ -27,6 +27,7 @@ const BIBIT: Bibit[] = [
   ['gaji', 'Gaji dan proyek', '💼', '#38bdf8', 'masuk'],
   ['hadiah', 'Hadiah', '🎁', '#f472b6', 'masuk'],
   ['lain-masuk', 'Lainnya', '✨', '#94a3b8', 'masuk'],
+  ['bunga', 'Bunga tabungan', '🌱', '#4ade80', 'masuk'],
 ];
 
 export const WARNA = ['#fbbf24', '#fb923c', '#f87171', '#f472b6', '#e879f9', '#a78bfa', '#818cf8', '#38bdf8', '#2dd4bf', '#34d399', '#4ade80', '#94a3b8'];

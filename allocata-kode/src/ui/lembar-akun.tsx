@@ -1,10 +1,11 @@
-import { Archive, ArchiveRestore, ArrowRightLeft, Copy, Pencil, Plus, Scale, Trash2 } from 'lucide-preact';
+import { Archive, ArchiveRestore, ArrowRightLeft, Copy, Pencil, Plus, Scale, Sprout, Trash2 } from 'lucide-preact';
 import { useContext, useState } from 'preact/hooks';
 import { JENIS_AKUN, URUTAN_JENIS } from '../inti/bawaan';
+import { type BankBunga, bacaPersen, bankBunga, bungaAktif, infoBunga, tulisPersen } from '../inti/bunga';
 import { JENIS_KANTONG, bankJago, kantongDari } from '../inti/kantong';
 import { norekSah, rapikanNorek, samarkanNorek, tampilNorek } from '../inti/norek';
 import { rp } from '../inti/rupiah';
-import { hariIni, labelTanggal, tanggalKalimat } from '../inti/tanggal';
+import { geser, hariIni, labelTanggal, tanggalKalimat } from '../inti/tanggal';
 import { type Akun, type JenisAkun, type JenisKantong, idAkun } from '../inti/tipe';
 import type { Operasi } from '../simpan/gudang';
 import { rekamanBaru, waktuBaru } from '../simpan/toko';
@@ -13,7 +14,7 @@ import { BarisCatatan } from './baris';
 import { salinTeks } from './hp';
 import { type CalonKantong, IsianKantong, PILIHAN_KANTONG, kantongTerisi, operasiKantong } from './isian-kantong';
 import { kabarkan } from './kabar';
-import { namaAkun, useSekali, useToko } from './kait';
+import { namaAkun, useHariIni, useSekali, useToko } from './kait';
 import { InputRupiah, Kosong, Lembar, Nominal, Pilihan, Tersembunyi } from './komponen';
 import { nav } from './nav';
 
@@ -37,6 +38,37 @@ function Norek({ norek }: { norek: string }) {
   );
 }
 
+const KET_BUNGA: Record<BankBunga, string> = {
+  seabank: 'Bunga masuk otomatis tiap hari mulai besok, dihitung dari saldo akhir hari sebelumnya.',
+  jago: 'Perkiraan bunganya muncul di Beranda tiap tanggal 28 untuk dicek dulu. Berlaku juga untuk semua kantongnya.',
+  blu: 'Khusus saldo bluSaving. Perkiraan bunganya muncul di Beranda tiap akhir bulan untuk dicek dulu.',
+};
+const KET_PERSEN: Record<BankBunga, string> = {
+  seabank: 'Kosongkan untuk mengikuti SeaBank: 2,5%, atau 3,5% mulai saldo Rp 150 juta.',
+  jago: 'Kosongkan untuk 0,5%. Isi 1,5 kalau Jago-mu terhubung ke GoPay atau Bibit.',
+  blu: 'Kosongkan untuk mengikuti bluSaving: 2,75%, 3% di atas Rp 10 juta, atau 3,25% mulai Rp 500 juta.',
+};
+
+/** Suku bunga dan perkiraan yang sudah terkumpul, atau tombol untuk menyalakannya di bank yang didukung. */
+function InfoBunga({ a }: { a: Akun }) {
+  const { data, buku } = useToko();
+  const kini = useHariIni();
+  const info = infoBunga(data, buku, a, kini);
+  if (info) {
+    return (
+      <p class="petunjuk">
+        Bunga {tulisPersen(info.persen)}% per tahun{info.cair ? <>, terkumpul sekitar <Nominal n={info.terkumpul ?? 0} />. Masuk {tanggalKalimat(info.cair, kini)}.</> : ', masuk otomatis tiap hari.'}
+      </p>
+    );
+  }
+  if (a.arsip || !bankBunga(a)) return null;
+  return (
+    <button type="button" class="tautan" onClick={() => nav.buka({ jenis: 'akun-ubah', id: a.id })}>
+      <Sprout size={15} /> Hitung bunga otomatis
+    </button>
+  );
+}
+
 export function LembarAkun({ id }: { id: string }) {
   const { data, buku } = useToko();
   const a = data.akun.find((x) => x.id === id);
@@ -51,6 +83,7 @@ export function LembarAkun({ id }: { id: string }) {
           <Nominal n={a.jenis === 'utang' ? -s : s} />
         </strong>
         {a.norek && <Norek norek={a.norek} />}
+        <InfoBunga a={a} />
         <div class="tombol-baris">
           {a.jenis !== 'investasi' && (
             <button type="button" class="utama" onClick={() => nav.buka({ jenis: 'cocokkan', akunId: id })}>
@@ -91,6 +124,7 @@ export function LembarKantong({ id }: { id: string }) {
         <strong>
           <Nominal n={isi.reduce((n, x) => n + saldo(x), 0)} />
         </strong>
+        {!bungaAktif(a) && <InfoBunga a={a} />}
         <div class="tombol-baris">
           {isi.length > 1 && (
             <button type="button" class="utama" onClick={() => nav.buka({ jenis: 'catat', isi: { jenis: 'transfer', jumlah: null, akunDari: id } })}>
@@ -229,6 +263,8 @@ export function LembarAkunUbah({ id, jenisAkun, induk: indukBaru }: { id?: strin
   const [nama, setNama] = useState(lama?.nama ?? '');
   const [saldo, setSaldo] = useState<number | null>(lama ? lama.saldoAwal : null);
   const [norek, setNorek] = useState(tampilNorek(lama?.norek ?? ''));
+  const [bunga, setBunga] = useState(!!lama?.bungaSejak);
+  const [persen, setPersen] = useState(lama?.bungaPersen === undefined ? '' : tulisPersen(lama.bungaPersen));
   const [kantong, setKantong] = useState<JenisKantong>(lama?.kantong ?? 'bayar');
   const [daftarKantong, setDaftarKantong] = useState<CalonKantong[]>([]);
   const [sumber, setSumber] = useState<'utama' | 'baru'>('utama');
@@ -243,6 +279,8 @@ export function LembarAkunUbah({ id, jenisAkun, induk: indukBaru }: { id?: strin
   const jagoBaru = !lama && !idInduk && bankJago({ nama, jenis });
   const punyaKantong = !!lama && data.akun.some((x) => x.induk === lama.id);
   const kantongAktif = !!lama && kantongDari(lama.id, data.akun).length > 0;
+  const bank = idInduk ? undefined : bankBunga({ nama, jenis });
+  const pakaiPersen = idInduk ? !!induk && bungaAktif(induk) : !!bank && bunga;
   const saldoUtama = buku.saldo.get(idInduk ?? '') ?? 0;
 
   const simpan = async () => {
@@ -260,10 +298,12 @@ export function LembarAkunUbah({ id, jenisAkun, induk: indukBaru }: { id?: strin
             ? `Saldo Kantong Utama hanya ${rp(saldoUtama)}.`
             : pakaiNorek && !norekSah(norek)
               ? 'Nomor rekening hanya berisi 6 sampai 20 angka.'
-              : null;
+              : pakaiPersen && bacaPersen(persen) === null
+                ? 'Isi bunganya dengan angka 0 sampai 20, misalnya 3,25.'
+                : null;
     setSalah(masalah);
     if (masalah) return false;
-    const isi = { nama: n, jenis: idInduk ? ('bank' as const) : jenis, emoji: info.emoji, saldoAwal: dariUtama ? 0 : (saldo ?? 0), ...(idInduk && { induk: idInduk, kantong }), norek: (pakaiNorek && rapikanNorek(norek)) || undefined };
+    const isi = { nama: n, jenis: idInduk ? ('bank' as const) : jenis, emoji: info.emoji, saldoAwal: dariUtama ? 0 : (saldo ?? 0), ...(idInduk && { induk: idInduk, kantong }), norek: (pakaiNorek && rapikanNorek(norek)) || undefined, bungaSejak: bank && bunga ? (lama?.bungaSejak ?? geser(hariIni(), 1)) : undefined, ...(pakaiPersen && { bungaPersen: bacaPersen(persen) ?? undefined }) };
     const urutan = Math.max(0, ...data.akun.map((a) => a.urutan)) + 1;
     const akun: Akun = lama ? { ...lama, ...isi, diubah: waktuBaru() } : { ...rekamanBaru(), ...isi, tanggalAwal: hariIni(), urutan, arsip: false };
     const ops: Operasi[] = [{ koleksi: 'akun', simpan: akun }, ...operasiKantong(akun.id, tambahan, urutan + 1)];
@@ -350,6 +390,28 @@ export function LembarAkunUbah({ id, jenisAkun, induk: indukBaru }: { id?: strin
           <div class="bidang">
             <label for="norek">Nomor rekening{jagoBaru && ' Kantong Utama'}</label>
             <input id="norek" type="text" inputMode="numeric" maxLength={30} autoComplete="off" placeholder="Boleh kosong" value={norek} onInput={(e) => setNorek(e.currentTarget.value)} />
+          </div>
+        )}
+        {bank && (
+          <>
+            <Pilihan
+              nama="bunga"
+              label="Hitung bunga otomatis"
+              opsi={[
+                { id: 'tidak', label: 'Tidak' },
+                { id: 'ya', label: 'Ya' },
+              ]}
+              nilai={bunga ? 'ya' : 'tidak'}
+              ubah={(x) => setBunga(x === 'ya')}
+            />
+            {bunga && <p class="petunjuk">{KET_BUNGA[bank]}</p>}
+          </>
+        )}
+        {pakaiPersen && (
+          <div class="bidang">
+            <label for="persen-bunga">Bunga per tahun{bank === 'jago' && ' Kantong Utama'}, dalam persen</label>
+            <input id="persen-bunga" type="text" inputMode="decimal" maxLength={7} autoComplete="off" placeholder="Bawaan" value={persen} onInput={(e) => setPersen(e.currentTarget.value)} />
+            <small>{bank ? KET_PERSEN[bank] : kantong === 'nabung' ? 'Kosongkan untuk 3,25%. Isi 4 untuk Kantong Terkunci.' : KET_PERSEN.jago}</small>
           </div>
         )}
         {jagoBaru && <IsianKantong awalan="baru" isi={daftarKantong} ubah={setDaftarKantong} />}

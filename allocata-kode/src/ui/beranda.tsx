@@ -1,6 +1,7 @@
 import { ChevronRight, Plus } from 'lucide-preact';
 import { useRef } from 'preact/hooks';
 import { kekayaan } from '../inti/buku';
+import { bungaHarian } from '../inti/bunga';
 import { JENIS_AKUN } from '../inti/bawaan';
 import { susunAkun } from '../inti/kantong';
 import { angka } from '../inti/rupiah';
@@ -19,8 +20,8 @@ export function Beranda() {
   const { data, buku } = useToko();
   const kini = useHariIni();
   const k = kekayaan(data, buku);
-  const terbaru = buku.baris.filter((b) => b.tanggal <= kini).slice(0, 6);
-  const akhir = data.transaksi.reduce((m, t) => (t.tanggal > m && t.tanggal <= kini ? t.tanggal : m), '');
+  const terbaru = buku.baris.filter((b) => b.tanggal <= kini && !bungaHarian(b.id)).slice(0, 6);
+  const akhir = data.transaksi.reduce((m, t) => (t.tanggal > m && t.tanggal <= kini && !bungaHarian(t.id) ? t.tanggal : m), '');
   const bolong = akhir && akhir < geser(kini, -1);
   return (
     <div class="beranda">
