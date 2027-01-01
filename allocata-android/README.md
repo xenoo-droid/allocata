@@ -12,6 +12,6 @@ Datanya terpisah dari Chrome di HP yang sama. Sambungkan keduanya dengan kode si
 
 ## Merakit
 
-`rakit.sh` membuat `../allocata.apk`. Alat yang dibutuhkan tertulis di awal skripnya. Naikkan `VERSI_KODE` setiap kali APK baru dibagikan.
+`rakit.sh` membuat `../allocata.apk`. Alat yang dibutuhkan tertulis di awal skripnya. Nomor versinya diambil dari `../allocata-kode/src/inti/versi.ts`, jadi sama dengan yang tampil di Atur. Info aplikasi di HP menulis versi saat APK-nya dirakit, dan baru berubah setelah APK baru dipasang.
 
 Kunci tanda tangannya tidak ada di repo ini dan tidak boleh dimasukkan. Tanpa kunci yang sama, APK baru tidak bisa dipasang di atas yang lama.

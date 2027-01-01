@@ -4,8 +4,10 @@
 # Perlu aapt2, apksigner, javac 17 ke atas, dan python3. ANDROID_JAR adalah android.jar dari SDK 33 ke atas.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSI_KODE=1
-VERSI_NAMA=1.0
+# Nomornya sama dengan yang tampil di Atur: 1.4 menjadi versionName 1.4 dan versionCode 104, 1.10 menjadi 110.
+VERSI_NAMA=$(sed -nE "s/.*versi: '([0-9]+\.[0-9]+)'.*/\1/p" ../allocata-kode/src/inti/versi.ts | head -n 1)
+[ -n "$VERSI_NAMA" ] || { echo "Nomor versi tidak ketemu di allocata-kode/src/inti/versi.ts" >&2; exit 1; }
+VERSI_KODE=$((${VERSI_NAMA%.*} * 100 + ${VERSI_NAMA#*.}))
 HASIL=$(realpath -m "$1")
 KERJA=$(mktemp -d)
 trap 'rm -rf "$KERJA"' EXIT

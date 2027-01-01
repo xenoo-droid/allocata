@@ -5,8 +5,9 @@ import type { Cadangan } from '../inti/cadangan';
 import { JENIS_KANTONG, urutAkun } from '../inti/kantong';
 import { fileKalender, tautanKalender } from '../inti/pengingat';
 import { rp } from '../inti/rupiah';
-import { hariIni, keTanggal, tanggalKalimat } from '../inti/tanggal';
+import { hariIni, keTanggal, tanggalKalimat, tanggalPendek } from '../inti/tanggal';
 import { type Arah, type Data, dataKosong } from '../inti/tipe';
+import { RIWAYAT } from '../inti/versi';
 import { sinkron } from '../sinkron/sinkron';
 import { toko } from '../simpan/toko';
 import { bukaCadangan, unduh, unduhCadangan } from './berkas';
@@ -50,9 +51,32 @@ export function Atur() {
       ))}
       {hp ? <PengingatHP /> : <Pengingat />}
       <CadanganData />
+      <Versi />
     </div>
   );
 }
+
+const tanggalVersi = (tgl: string) => `${tanggalPendek(tgl)} ${tgl.slice(0, 4)}`;
+
+/** Supaya kelihatan apakah perangkat ini sudah memuat Allocata yang terbaru. */
+const Versi = () => (
+  <details class="versi">
+    <summary>
+      Versi {RIWAYAT[0].versi}, {tanggalVersi(RIWAYAT[0].tanggal)}
+    </summary>
+    <dl>
+      {RIWAYAT.map((v) => (
+        <div key={v.versi}>
+          <dt>{v.versi}</dt>
+          <dd>
+            {v.isi}
+            <small>{tanggalVersi(v.tanggal)}</small>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </details>
+);
 
 function Bagian({ judul, tambah, children }: { judul: string; tambah?: () => void; children: preact.ComponentChildren }) {
   return (
