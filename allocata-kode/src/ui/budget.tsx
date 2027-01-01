@@ -1,4 +1,4 @@
-import { CalendarRange, CreditCard, Plus, Repeat } from 'lucide-preact';
+import { CalendarRange, CreditCard, Plus, Repeat, Table } from 'lucide-preact';
 import { type Budget as TipeBudget, batasHarian, hitungBudget } from '../inti/budget';
 import { labelPeriode, periodeDi } from '../inti/periode';
 import { pembayaran, tagihanAktif } from '../inti/tagihan';
@@ -9,6 +9,7 @@ import { Meter } from './grafik';
 import { infoKategori, kategoriAktif, namaUjung, useHariIni, useToko } from './kait';
 import { Kosong, Nominal } from './komponen';
 import { nav } from './nav';
+import { KartuTarget } from './target';
 
 export function Budget() {
   const { data, buku } = useToko();
@@ -45,7 +46,11 @@ export function Budget() {
         ) : (
           <Kosong emoji="🎯">Beri jatah ke kategori yang mau dijaga, misalnya makan dan jajan. Batas belanja harianmu dihitung dari sana.</Kosong>
         )}
+        <button type="button" class="tautan" onClick={() => nav.buka({ jenis: 'tabel-budget' })}>
+          <Table size={15} /> Isi dari tabel markdown
+        </button>
       </section>
+      <KartuTarget kini={kini} />
       <DaftarTagihan kini={kini} />
     </div>
   );

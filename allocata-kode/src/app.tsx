@@ -13,6 +13,8 @@ import { LembarJatah, LembarPeriode, LembarSetoran } from './ui/lembar-budget';
 import { LembarBunga } from './ui/lembar-bunga';
 import { LembarCatat, LembarFavorit } from './ui/lembar-catat';
 import { LembarKategori } from './ui/lembar-kategori';
+import { LembarTabelBudget } from './ui/lembar-tabel';
+import { LembarTarget } from './ui/target';
 import { LembarSinkron } from './ui/lembar-sinkron';
 import { LembarBayar, LembarCicilan, LembarTagihan } from './ui/lembar-tagihan';
 import { Logo } from './ui/logo';
@@ -111,6 +113,10 @@ function TempatLembar({ l }: { l: Lembar }) {
       return <LembarKategori id={l.id} arah={l.arah} />;
     case 'jatah':
       return <LembarJatah kategori={l.kategori} />;
+    case 'tabel-budget':
+      return <LembarTabelBudget />;
+    case 'target':
+      return <LembarTarget akunId={l.akunId} />;
     case 'periode':
       return <LembarPeriode />;
     case 'setoran':

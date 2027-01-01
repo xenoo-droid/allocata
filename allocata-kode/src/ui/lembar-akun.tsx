@@ -17,6 +17,7 @@ import { kabarkan } from './kabar';
 import { namaAkun, useHariIni, useSekali, useToko } from './kait';
 import { InputRupiah, Kosong, Lembar, Nominal, Pilihan, Tersembunyi } from './komponen';
 import { nav } from './nav';
+import { TargetAkun } from './target';
 
 function Norek({ norek }: { norek: string }) {
   const sembunyi = useContext(Tersembunyi);
@@ -84,6 +85,7 @@ export function LembarAkun({ id }: { id: string }) {
         </strong>
         {a.norek && <Norek norek={a.norek} />}
         <InfoBunga a={a} />
+        <TargetAkun a={a} />
         <div class="tombol-baris">
           {a.jenis !== 'investasi' && (
             <button type="button" class="utama" onClick={() => nav.buka({ jenis: 'cocokkan', akunId: id })}>

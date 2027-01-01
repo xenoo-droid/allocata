@@ -1,4 +1,4 @@
-import { KODE_LAIN, kategoriBawaan } from '../inti/bawaan';
+import { KODE_LAIN, WARNA, kategoriBawaan } from '../inti/bawaan';
 import type { Setoran } from '../inti/budget';
 import { type DrafBunga, type PosBunga, asalBungaHarian, idBunga } from '../inti/bunga';
 import { cocokSesudah, ringkas, susunBuku } from '../inti/buku';
@@ -6,7 +6,7 @@ import { type Rentang, awalPola, dalam, labelPeriode, periodeDi } from '../inti/
 import { rp } from '../inti/rupiah';
 import { majukan } from '../inti/tagihan';
 import { geser, hariIni, tanggalKalimat } from '../inti/tanggal';
-import { type Akun, type Anggaran, type Favorit, type Tagihan, type Transaksi, type Ujung, type Ulang, idAkun, jenisCatatan } from '../inti/tipe';
+import { type Akun, type Anggaran, type Favorit, type Kategori, type Tagihan, type Transaksi, type Ujung, type Ulang, idAkun, jenisCatatan } from '../inti/tipe';
 import type { Operasi } from '../simpan/gudang';
 import { rekamanBaru, toko, waktuBaru } from '../simpan/toko';
 import { kabarkan, kabarkanGagal } from './kabar';
@@ -107,13 +107,32 @@ export const akunTerpakai = (id: string) =>
 const rekamanTetap = (id: string, lama: { dibuat: number } | undefined) => ({ ...rekamanBaru(id), ...(lama && { dibuat: lama.dibuat }) });
 
 /** `khusus` hanya berlaku di periode itu. Tanpa `khusus`, jatahnya terbawa ke periode berikutnya. */
-export function simpanJatah(kategoriId: string, r: Rentang, jumlah: number, khusus: boolean): Promise<boolean> {
+function operasiJatah(kategoriId: string, r: Rentang, jumlah: number, khusus: boolean): Operasi[] {
   const id = `${kategoriId}:${r.mulai}${khusus ? ':khusus' : ''}`;
   const punya = toko.data.anggaran.filter((a) => a.kategoriId === kategoriId && dalam(a.mulai, r));
   const simpan: Anggaran = { ...rekamanTetap(id, punya.find((a) => a.id === id)), kategoriId, mulai: r.mulai, jumlah, ...(khusus && { khusus }) };
   const usang = punya.filter((a) => a.id !== id && (a.khusus || !khusus));
+  return [{ koleksi: 'anggaran', simpan }, ...usang.map((a): Operasi => ({ koleksi: 'anggaran', hapus: a.id }))];
+}
+
+export function simpanJatah(kategoriId: string, r: Rentang, jumlah: number, khusus: boolean): Promise<boolean> {
   const nama = toko.data.kategori.find((k) => k.id === kategoriId)?.nama ?? '';
-  return kerjakan([{ koleksi: 'anggaran', simpan }, ...usang.map((a): Operasi => ({ koleksi: 'anggaran', hapus: a.id }))], jumlah ? `Jatah ${nama} ${rp(jumlah)}${khusus ? ' untuk periode ini saja' : ''}.` : `Jatah ${nama} dihapus.`);
+  return kerjakan(operasiJatah(kategoriId, r, jumlah, khusus), jumlah ? `Jatah ${nama} ${rp(jumlah)}${khusus ? ' untuk periode ini saja' : ''}.` : `Jatah ${nama} dihapus.`);
+}
+
+/** Banyak jatah sekaligus, jadi satu Urungkan membatalkan semuanya. Tanpa `kategoriId`, kategorinya dibuatkan. */
+export function imporJatah(isi: { nama: string; emoji?: string; jumlah: number; kategoriId?: string }[], r: Rentang, khusus: boolean): Promise<boolean> {
+  const { kategori } = toko.data;
+  let urutan = Math.max(0, ...kategori.map((k) => k.urutan));
+  const ops: Operasi[] = [];
+  for (const x of isi) {
+    const punya = kategori.find((k) => k.id === x.kategoriId);
+    const baru: Kategori | undefined = punya ? undefined : { ...rekamanBaru(), nama: x.nama, emoji: x.emoji ?? '📦', warna: WARNA[++urutan % WARNA.length], arah: 'keluar', urutan, arsip: false };
+    if (baru) ops.push({ koleksi: 'kategori', simpan: baru });
+    else if (punya!.arsip) ops.push({ koleksi: 'kategori', simpan: { ...punya!, arsip: false, diubah: waktuBaru() } });
+    ops.push(...operasiJatah((baru ?? punya!).id, r, x.jumlah, khusus));
+  }
+  return kerjakan(ops, `${isi.length} jatah disimpan${khusus ? ' untuk periode ini saja' : ''}.`);
 }
 
 /** Pola yang belum sempat menyelesaikan satu periode pun dibuang, supaya coba-coba tidak meninggalkan periode pendek. */

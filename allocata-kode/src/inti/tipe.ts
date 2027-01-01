@@ -12,6 +12,13 @@ export interface Rekaman {
   diubah: number;
 }
 
+/** Kemajuannya tidak disimpan. Yang terkumpul adalah saldo akunnya, dihitung di `target.ts`. */
+export interface TargetTabungan {
+  nama: string;
+  jumlah: number;
+  tenggat?: string;
+}
+
 export interface Akun extends Rekaman {
   nama: string;
   jenis: JenisAkun;
@@ -30,6 +37,7 @@ export interface Akun extends Rekaman {
   bungaSejak?: string;
   /** Persen per tahun. Kosong berarti memakai suku bunga bawaan di `bunga.ts`. */
   bungaPersen?: number;
+  target?: TargetTabungan;
 }
 
 export interface Kategori extends Rekaman {

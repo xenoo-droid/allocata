@@ -24,6 +24,8 @@ export type Lembar =
   | { jenis: 'cocok'; id: string }
   | { jenis: 'kategori'; id?: string; arah: Arah }
   | { jenis: 'jatah'; kategori?: string }
+  | { jenis: 'tabel-budget' }
+  | { jenis: 'target'; akunId?: string }
   | { jenis: 'periode' }
   | { jenis: 'setoran'; mulai: string }
   | { jenis: 'tagihan'; id?: string }
