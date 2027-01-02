@@ -36,24 +36,4 @@ export const WARNA = ['#fbbf24', '#fb923c', '#f87171', '#f472b6', '#e879f9', '#a
 export const kategoriBawaan = (kini: number): Kategori[] =>
   BIBIT.map(([kode, nama, emoji, warna, arah], urutan) => ({ id: `kat-${kode}`, kode, nama, emoji, warna, arah, urutan, arsip: false, dibuat: kini, diubah: kini }));
 
-const kata = (s: string) => s.split(' ');
-export const KAMUS: Record<Arah, Record<string, string[]>> = {
-  keluar: {
-    makan: kata('makan sarapan nasi warteg ayam geprek padang mie mi bakso soto sate lauk sayur beras telur indomie seafood burger pizza kfc mcd lele pecel rames rendang bubur ketoprak gado sushi ramen'),
-    jajan: kata('kopi ngopi teh es jus boba susu roti snack jajan cemilan camilan gorengan coklat cokelat martabak nongkrong cafe kafe starbucks aqua minum minuman donat'),
-    tinggal: kata('kos kost kosan kontrakan sewa listrik token air pdam galon gas laundry'),
-    transport: kata('bensin pertalite pertamax parkir ojol ojek gojek grab maxim goride gocar kereta krl bus tol servis bengkel oli angkot travel'),
-    kuliah: kata('print ngeprint fotokopi fotocopy jilid buku modul kuliah ukt spp pulpen kertas praktikum kursus sertifikat skripsi'),
-    internet: kata('pulsa kuota paket wifi internet indihome telkomsel indosat xl axis smartfren chatgpt claude'),
-    belanja: kata('belanja indomaret alfamart sabun sampo shampoo odol deterjen baju kaos celana sepatu sandal tas shopee tokopedia lazada skincare tisu'),
-    hiburan: kata('nonton bioskop film game steam ml ff netflix spotify youtube konser futsal badminton karaoke liburan wisata'),
-    kesehatan: kata('obat dokter apotek apotik vitamin klinik rs periksa masker gym'),
-    biaya: kata('admin bunga denda biaya pajak'),
-  },
-  masuk: {
-    saku: kata('saku kiriman ortu mama papa ayah ibu bapak'),
-    gaji: kata('gaji gajian honor proyek project freelance upah lembur magang desain'),
-    hadiah: kata('hadiah thr angpao bonus kado menang lomba'),
-  },
-};
 export const KODE_LAIN: Record<Arah, string> = { keluar: 'lain-keluar', masuk: 'lain-masuk' };

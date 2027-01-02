@@ -52,4 +52,6 @@ Tidak ada akun dan login. Semua perangkat yang memegang kode sinkron yang sama m
 - Setiap kali menayangkan fitur baru, tambahkan satu baris di `src/inti/versi.ts` dan samakan `version` di `package.json`. Perbaikan bug tidak menaikkan versi. APK memakai nomor yang sama saat dirakit.
 - Target tabungan menempel di satu akun atau kantong lewat `target`, dan kemajuannya adalah saldo akun itu. Satu akun hanya untuk satu target, supaya uang yang sama tidak terhitung dua kali.
 - Impor jatah dari tabel markdown dibaca di `src/inti/tabel-budget.ts`. Kalau ada baris yang salah, tidak ada yang disimpan. Jatah kategori yang tidak disebut di tabel tidak berubah.
+- Tebakan kategori ada di `tebakKategori` di `src/inti/kalimat.ts`. Urutannya catatan lama yang memuat semua katanya, kategori buatan sendiri, kamus, catatan lama yang mirip sebagian, lalu nama kategori. Yang tidak ketemu masuk Lainnya. Catatan lama yang ada di Lainnya tidak dianggap pilihan, karena aplikasinya sendiri yang menaruhnya di sana.
+- Kata baru ditambahkan di `src/inti/kamus.ts`. Kata yang artinya ikut kata di sebelahnya, seperti "paket", ditulis juga di `KATA_UMUM`.
 - Nomor rekening hanya catatan dan tidak menarik data dari bank. Isinya ikut di file cadangan, tapi tidak di ekspor Excel.

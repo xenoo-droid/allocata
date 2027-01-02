@@ -3,6 +3,7 @@
  * ditayangkan. Perbaikan bug dan perapian tidak menaikkan versi. Setelah 1.9 lanjut ke 1.10.
  */
 export const RIWAYAT: { versi: string; tanggal: string; isi: string }[] = [
+  { versi: '1.5', tanggal: '2027-01-02', isi: 'Kamus kategori diperbesar dan tebakan tidak lagi terkunci di Lainnya' },
   { versi: '1.4', tanggal: '2027-01-01', isi: 'Isi jatah dari tabel markdown dan target tabungan' },
   { versi: '1.3', tanggal: '2026-12-31', isi: 'Bunga tabungan SeaBank, Bank Jago, dan bluSaving' },
   { versi: '1.2', tanggal: '2026-12-31', isi: 'Kantong Bank Jago dan nomor rekening' },

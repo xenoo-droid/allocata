@@ -1,9 +1,10 @@
 import { catatanBunga } from './bunga';
-import { KAMUS, KODE_LAIN } from './bawaan';
+import { KODE_LAIN } from './bawaan';
+import { FRASA_TERPANJANG, KATA_SAMBUNG, KATA_UMUM, PETA_KAMUS } from './kamus';
 import { nilai } from './rupiah';
 import { geser, keDate, tanggalSah } from './tanggal';
 import { kantongDari } from './kantong';
-import { type Akun, type Arah, type Data, type JenisCatatan, type Ujung, idAkun, idKategori, jenisCatatan } from './tipe';
+import { type Akun, type Arah, type Data, type JenisCatatan, type Kategori, type Ujung, idAkun, idKategori, jenisCatatan } from './tipe';
 
 export interface Bacaan {
   jenis: JenisCatatan;
@@ -115,29 +116,55 @@ function sebutanAkun(akun: Akun[]): [string, Akun][] {
 
 const kataKunci = (s: string) => kecil(s).split(/[^\p{L}\p{N}]+/u).filter((k) => k.length >= 2);
 
-/** Belajar dari catatan lama dulu, baru memakai kamus bawaan. */
+const kataInti = (kata: string[]) => kata.filter((k) => !KATA_SAMBUNG.has(k) && !/^\d+$/.test(k));
+
+/** Frasa terpanjang menang, lalu kata yang jelas, lalu kata umum seperti "paket". Kalau sama kuat, yang ditulis lebih dulu. */
+function cariKamus(kata: string[], arah: Arah, aktif: Kategori[]): string | undefined {
+  let hasil: string | undefined;
+  let kuat = -1;
+  for (let i = 0; i < kata.length; i++) {
+    for (let n = 1; n <= FRASA_TERPANJANG && i + n <= kata.length; n++) {
+      const kode = PETA_KAMUS[arah].get(kata.slice(i, i + n).join(' '));
+      const nilaiKata = n === 1 && KATA_UMUM.has(kata[i]) ? 0 : n;
+      const kat = kode && nilaiKata > kuat ? aktif.find((k) => k.kode === kode) : undefined;
+      if (kat) [hasil, kuat] = [kat.id, nilaiKata];
+    }
+  }
+  return hasil;
+}
+
+/**
+ * Urutannya: catatan lama yang memuat semua katanya, kategori buatan sendiri, kamus, catatan lama yang mirip sebagian, lalu nama kategori.
+ * Catatan lama di Lainnya baru dipakai kalau semua itu gagal, karena aplikasi sendiri yang menaruhnya di sana saat katanya belum dikenal.
+ */
 export function tebakKategori(catatan: string, arah: Arah, data: Data): { id: string | undefined; yakin: boolean } {
   const aktif = data.kategori.filter((k) => k.arah === arah && !k.arsip);
-  const cari = new Set(kataKunci(catatan));
-  const skor = new Map<string, number>();
+  const lain = aktif.find((k) => k.kode === KODE_LAIN[arah]);
+  const kata = kataKunci(catatan);
+  const inti = kataInti(kata);
+  const cari = new Set(inti.length ? inti : kata);
+  const penuh = new Map<string, number>();
+  const sebagian = new Map<string, number>();
   if (cari.size) {
     for (const t of data.transaksi) {
       if (jenisCatatan(t) !== arah || catatanBunga(t.id)) continue;
       const id = (arah === 'keluar' ? idKategori(t.ke) : idKategori(t.dari))!;
-      const kena = kataKunci(t.catatan).filter((k) => k.length >= 3 && cari.has(k)).length;
+      const kena = new Set(kataKunci(t.catatan).filter((k) => cari.has(k))).size;
+      const skor = kena === cari.size ? penuh : sebagian;
       if (kena) skor.set(id, (skor.get(id) ?? 0) + kena);
     }
   }
-  const belajar = [...skor].sort((a, b) => b[1] - a[1]).find(([id]) => aktif.some((k) => k.id === id));
-  if (belajar) return { id: belajar[0], yakin: true };
-  for (const k of cari) {
-    const kode = Object.keys(KAMUS[arah]).find((x) => KAMUS[arah][x].includes(k));
-    const kat = kode && aktif.find((x) => x.kode === kode);
-    if (kat) return { id: kat.id, yakin: true };
-  }
-  const nama = aktif.find((k) => kataKunci(k.nama).some((x) => x.length >= 4 && cari.has(x)));
-  if (nama) return { id: nama.id, yakin: true };
-  return { id: (aktif.find((k) => k.kode === KODE_LAIN[arah]) ?? aktif.at(-1))?.id, yakin: false };
+  const terbanyak = (skor: Map<string, number>) => [...skor].sort((a, b) => b[1] - a[1]).find(([id]) => id !== lain?.id && aktif.some((k) => k.id === id))?.[0];
+  const kataNama = (k: Kategori) => kataInti(kataKunci(k.nama)).filter((x) => x.length >= 4);
+  const namaBawaan = new Set(aktif.filter((k) => k.kode).flatMap(kataNama));
+  const id =
+    terbanyak(penuh) ??
+    aktif.find((k) => !k.kode && kataNama(k).some((x) => cari.has(x) && !namaBawaan.has(x)))?.id ??
+    cariKamus(kata, arah, aktif) ??
+    terbanyak(sebagian) ??
+    aktif.find((k) => kataNama(k).some((x) => cari.has(x)))?.id ??
+    (lain && penuh.has(lain.id) ? lain.id : undefined);
+  return id ? { id, yakin: true } : { id: (lain ?? aktif.at(-1))?.id, yakin: false };
 }
 
 /** Akun yang terakhir dipakai untuk jenis catatan ini, supaya tidak perlu ditulis terus. */
